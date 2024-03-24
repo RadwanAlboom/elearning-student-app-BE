@@ -8,7 +8,7 @@ const databaseConfigs = {
     database: 'app_student_db'
 }
 
-// create the pool
+// create pool
 const pool = mysql.createPool(databaseConfigs);
 // now get a Promise wrapped instance of that pool
 const db = pool.promise();
