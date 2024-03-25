@@ -12,8 +12,8 @@ const registerLoginNotification = async (user) => {
     try {
         await db.query(sqlInsertLoginNotification, [
             user.id,
-            `${user.name} logged in`,
-            'You logged again, Welcome back.',
+            `${user.name} تسجيل دخول`,
+            'تم تسجيل الدخول مرة اخرى مرحبا بك',
             user.type,
         ]);
     } catch (err) {
