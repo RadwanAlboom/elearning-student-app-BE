@@ -1,4 +1,4 @@
-const db = require('./db');
+const {db} = require('./db');
 const registerLoginNotification = async (user) => {
     let sqlInsertLoginNotification = '';
     if (user.role === 'moderator') {

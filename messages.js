@@ -1,4 +1,4 @@
-const db = require('./db');
+const {db} = require('./db');
 
 const saveMsg = async (senderId, senderName, receiverId, isModerator, text) => {
     let sqlInsertMsg = '';
