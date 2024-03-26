@@ -84,15 +84,7 @@ router.put('/:id', auth, upload.single('file'), async (req, res) => {
                 let sqlUpdateImage = `UPDATE teachers SET image = ?, imageId = ?  WHERE id = ?`;
                 await db.query(sqlUpdateImage, [url, fileName, req.params.id]);
 
-                var params = {
-                    Bucket: 'videos-storing',
-                    Key: `profile/${prevoiusImgId}`,
-                };
-
-                s3.deleteObject(params, function (err, data) {
-                    if (err) res.status(500).send('Try again later!');
-                    else res.status(200).send({ newImg: url });
-                });
+                res.status(200).send({ newImg: url });
             } else {
                 let sqlUpdateImage = `UPDATE teachers SET image = ?, imageId = ?  WHERE id = ?`;
                 await db.query(sqlUpdateImage, [url, fileName, req.params.id]);
@@ -109,15 +101,7 @@ router.put('/:id', auth, upload.single('file'), async (req, res) => {
                 let sqlUpdateImage = `UPDATE users SET image = ?, imageId = ?  WHERE id = ?`;
                 await db.query(sqlUpdateImage, [url, fileName, req.params.id]);
 
-                var params = {
-                    Bucket: 'videos-storing',
-                    Key: `profile/${prevoiusImgId}`,
-                };
-
-                s3.deleteObject(params, function (err, data) {
-                    if (err) res.status(500).send('Try again later!');
-                    else res.status(200).send({ newImg: url });
-                });
+                res.status(200).send({ newImg: url });
             } else {
                 let sqlUpdateImage = `UPDATE users SET image = ?, imageId = ?  WHERE id = ?`;
                 await db.query(sqlUpdateImage, [url, fileName, req.params.id]);
