@@ -1,18 +1,11 @@
 const express = require('express');
-const AWS = require('aws-sdk');
-const stream = require('stream');
 const bcrypt = require('bcrypt');
 const router = express.Router();
-const multer = require('multer');
 const {db} = require('../db');
 const path = require('path');
 const fs = require('fs');
-const { promisify } = require('util');
-const pipeline = promisify(require('stream').pipeline);
 const auth = require('../middleware/auth');
-const config = require('../config.json');
 
-const upload = multer();
 
 router.get('/:id', auth, async (req, res) => {
     if (req.user.isModerator) {
@@ -55,83 +48,21 @@ router.get('/teacher/:id', auth, async (req, res) => {
     res.status(200).send(profile[0]);
 });
 
-router.put('/:id', auth, upload.single('file'), async (req, res) => {
-    const { file } = req;
+router.put('/:id', auth, async (req, res) => {
+    
+    let { url, publicId } = req.body;
 
-    if (file.detectedFileExtension != '.jpg')
-        return res.status(400).send('Inavlid image file');
-
-    const fileName = Date.now() + path.extname(file.originalName);
-
-    var configAWS = {
-        accessKeyId: 'AKIAYHJKS6SJ6ANOYY7S',
-        secretAccessKey: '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',
-    };
-
-    AWS.config.update(configAWS);
-
-    let s3 = new AWS.S3();
-
-    //save image to DB
-    async function saveImgToDB(url) {
-        //if teacher
-        if (req.user.isModerator) {
-            let sqlGetProfile = 'SELECT * FROM teachers WHERE id= ?';
-            const [profile] = await db.query(sqlGetProfile, [req.params.id]);
-            let prevoiusImgId = profile[0].imageId;
-
-            if (prevoiusImgId) {
-                let sqlUpdateImage = `UPDATE teachers SET image = ?, imageId = ?  WHERE id = ?`;
-                await db.query(sqlUpdateImage, [url, fileName, req.params.id]);
-
-                res.status(200).send({ newImg: url });
-            } else {
-                let sqlUpdateImage = `UPDATE teachers SET image = ?, imageId = ?  WHERE id = ?`;
-                await db.query(sqlUpdateImage, [url, fileName, req.params.id]);
-                res.status(200).send({ newImg: url });
-            }
-
-            // if user
-        } else {
-            let sqlGetProfile = 'SELECT * FROM users WHERE id= ?';
-            const [profile] = await db.query(sqlGetProfile, [req.params.id]);
-            let prevoiusImgId = profile[0].imageId;
-
-            if (prevoiusImgId) {
-                let sqlUpdateImage = `UPDATE users SET image = ?, imageId = ?  WHERE id = ?`;
-                await db.query(sqlUpdateImage, [url, fileName, req.params.id]);
-
-                res.status(200).send({ newImg: url });
-            } else {
-                let sqlUpdateImage = `UPDATE users SET image = ?, imageId = ?  WHERE id = ?`;
-                await db.query(sqlUpdateImage, [url, fileName, req.params.id]);
-                res.status(200).send({ newImg: url });
-            }
-        }
+    //if teacher
+    if (req.user.isModerator) {
+        let sqlUpdateImage = `UPDATE teachers SET image = ?, imageId = ?  WHERE id = ?`;
+        await db.query(sqlUpdateImage, [url, publicId, req.params.id]);
+        res.status(200).send({ newImg: url, newImgId:  publicId });
+        // if user
+    } else {
+        let sqlUpdateImage = `UPDATE users SET image = ?, imageId = ?  WHERE id = ?`;
+        await db.query(sqlUpdateImage, [url, publicId, req.params.id]);
+        res.status(200).send({ newImg: url, newImgId:  publicId});
     }
-    //upload image to aws s3
-    async function uploadReadableStream(stream) {
-        var params = {
-            Bucket: 'videos-storing',
-            Key: `profile/${fileName}`,
-            Body: stream,
-            ACL: 'public-read-write',
-        };
-        var options = { partSize: 10 * 1024 * 1024, queueSize: 1 };
-        s3.upload(params, options, function (err, data) {
-            if (err) res.status(500).send('Try again later!');
-            else {
-                saveImgToDB(data.Location);
-            }
-        }).on('httpUploadProgress', (progress) => {});
-    }
-
-    async function upload() {
-        const readable = fs.createReadStream(file.path);
-        const results = await uploadReadableStream(readable);
-    }
-
-    upload();
 });
 
 router.put('/password/:id', auth, async (req, res) => {

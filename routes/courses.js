@@ -354,16 +354,17 @@ router.get('/files', auth, async (req, res) => {
 //admin or moderator add a new file
 router.post('/files/:id', [auth, moderatorAdmin], async (req, res, next) => {
     const {
-        body: { name, url },
+        body: { name, url, publicId },
     } = req;
 
-    let sql = `INSERT INTO files (chapter_id ,name, link) VALUES (?, ?, ?)`;
-    let newFile = await db.query(sql, [req.params.id, name, url]);
+    let sql = `INSERT INTO files (chapter_id ,name, link, linkId) VALUES (?, ?, ?, ?)`;
+    let newFile = await db.query(sql, [req.params.id, name, url, publicId]);
 
     let newInsertedFile = {
         id: newFile[0].insertId,
         name: name,
         link: url,
+        linkId: publicId
     };
 
     res.status(200).send(newInsertedFile);
@@ -373,7 +374,7 @@ router.post('/files/:id', [auth, moderatorAdmin], async (req, res, next) => {
 
 router.put('/files/:id', [auth, moderatorAdmin], async (req, res, next) => {
     const {
-        body: { name, url },
+        body: { name, url, publicId },
     } = req;
 
     let sql1 = `SELECT * FROM files WHERE id = ?`;
@@ -387,9 +388,10 @@ router.put('/files/:id', [auth, moderatorAdmin], async (req, res, next) => {
     }
 
     if (url !== '') {
-        let sql2 = `UPDATE files SET link = ? WHERE id = ?`;
-        await db.query(sql2, [url, req.params.id]);
+        let sql2 = `UPDATE files SET link = ?, linkId = ? WHERE id = ?`;
+        await db.query(sql2, [url, publicId, req.params.id]);
         oldFile.link = url;
+        oldFile.linkId = publicId;
     }
 
     res.status(200).send({ id: req.params.id, newFile: oldFile });
