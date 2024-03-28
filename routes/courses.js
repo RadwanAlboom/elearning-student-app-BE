@@ -30,17 +30,18 @@ router.get('/', auth, async (req, res) => {
 //admin add a new course
 router.post('/', [auth, admin], async (req, res, next) => {
     const {
-        body: { coursename, description, url },
+        body: { coursename, description, url, publicId },
     } = req;
 
-    let sql = `INSERT INTO courses (name, description, image) VALUES (?, ?, ?)`;
-    let newCourse = await db.query(sql, [coursename, description, url]);
+    let sql = `INSERT INTO courses (name, description, image, imageId) VALUES (?, ?, ?, ?)`;
+    let newCourse = await db.query(sql, [coursename, description, url, publicId]);
 
     let course = {
         id: newCourse[0].insertId,
         name: coursename,
         description: description,
         image: url,
+        imageId: publicId
     };
 
     res.status(200).send(course);
@@ -50,7 +51,7 @@ router.post('/', [auth, admin], async (req, res, next) => {
 
 router.put('/:id', [auth, admin], async (req, res, next) => {
     const {
-        body: { coursename, description, url },
+        body: { coursename, description, url, publicId },
     } = req;
 
     let sql1 = `SELECT * FROM courses WHERE id = ?`;
@@ -70,9 +71,10 @@ router.put('/:id', [auth, admin], async (req, res, next) => {
     }
 
     if (url !== '') {
-        let sql2 = `UPDATE courses SET image = ? WHERE id = ?`;
-        await db.query(sql2, [url, req.params.id]);
+        let sql2 = `UPDATE courses SET image = ?, imageId = ? WHERE id = ?`;
+        await db.query(sql2, [url, publicId, req.params.id]);
         oldCourse.image = url;
+        oldCourse.imageId = publicId;
     }
 
     res.status(200).send({ id: req.params.id, newCourse: oldCourse });
@@ -115,10 +117,10 @@ router.post(
     [auth, moderatorAdmin],
     async (req, res, next) => {
         const {
-            body: { coursename, description, url },
+            body: { coursename, description, url, publicId },
         } = req;
 
-        let sql = `INSERT INTO classcourses (course_id, teacher_id, name, description, image) VALUES (?, ?, ?, ?, ?)`;
+        let sql = `INSERT INTO classcourses (course_id, teacher_id, name, description, image, imageId) VALUES (?, ?, ?, ?, ?, ?)`;
         let sqlInserActiveClassCourse =
             'INSERT INTO active (classcourse_id) VALUES (?)';
 
@@ -133,6 +135,7 @@ router.post(
                 coursename,
                 description,
                 url,
+                publicId
             ]);
 
             await connection.query(sqlInserActiveClassCourse, [
@@ -146,6 +149,7 @@ router.post(
                 name: coursename,
                 description: description,
                 image: url,
+                imageId: publicId
             };
 
             await connection.commit();
@@ -169,7 +173,7 @@ router.put(
     [auth, moderatorAdmin],
     async (req, res, next) => {
         const {
-            body: { coursename, description, url },
+            body: { coursename, description, url, publicId },
         } = req;
 
         let sql1 = `SELECT * FROM classcourses WHERE id = ?`;
@@ -189,9 +193,10 @@ router.put(
         }
 
         if (url !== '') {
-            let sql2 = `UPDATE classcourses SET image = ? WHERE id = ?`;
-            await db.query(sql2, [url, req.params.id]);
+            let sql2 = `UPDATE classcourses SET image = ?, imageId = ? WHERE id = ?`;
+            await db.query(sql2, [url, publicId, req.params.id]);
             oldClassCourse.image = url;
+            oldClassCourse.imageId = publicId;
         }
 
         res.status(200).send({
