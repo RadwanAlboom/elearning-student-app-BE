@@ -6,13 +6,16 @@ const auth = require('../middleware/auth');
 const admin = require('../middleware/admin');
 
 router.get('/', [auth, admin], async (req, res) => {
-    let sqlGetUsers = `SELECT id, name, email, isModerator  FROM users WHERE isAdmin IS NULL`;
-    const [users] = await db.query(sqlGetUsers);
+    let email = req.query.email;
+    let sqlGetUsers = `SELECT id, name, email, isModerator, fingerprint_count, login_count, max_fingerprint_count FROM users WHERE isAdmin IS NULL`;
+    sqlGetUsers = email && email !== '' ? sqlGetUsers + ' and email = ?' : sqlGetUsers;
+
+    const [users] = await db.query(sqlGetUsers, [email]);
     res.status(200).send(users);
 });
 
 router.put('/:id', [auth, admin], async (req, res) => {
-    let { name, email, password } = req.body;
+    let { name, email, password, clearFingerprint } = req.body;
     if (name) {
         let sqlUpdateStudentName = 'UPDATE users SET name = ? WHERE id = ?';
         await db.query(sqlUpdateStudentName, [name, req.params.id]);
@@ -30,8 +33,13 @@ router.put('/:id', [auth, admin], async (req, res) => {
         await db.query(sqlUpdateStudentName, [password, req.params.id]);
     }
 
+    if (clearFingerprint) {
+        let sqlUpdateStudentFingerprint = 'UPDATE users SET fingerprint = ?, fingerprint_count = ? WHERE id = ?';
+        await db.query(sqlUpdateStudentFingerprint, ['', 0, req.params.id]);
+    }
+
     let sqlGetUpdatedStudent =
-        'SELECT id, name, email, isModerator  FROM users WHERE id = ?';
+        'SELECT id, name, email, isModerator, fingerprint_count, login_count, max_fingerprint_count FROM users WHERE id = ?';
     const [student] = await db.query(sqlGetUpdatedStudent, [req.params.id]);
 
     res.status(200).send({

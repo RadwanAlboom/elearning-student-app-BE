@@ -6,8 +6,12 @@ const auth = require('../middleware/auth');
 const admin = require('../middleware/admin');
 
 router.get('/', [auth, admin], async (req, res) => {
+    let email = req.query.email;
+
     let sqlGetTeachers = `SELECT id, name, email, isModerator  FROM teachers`;
-    const [teachers] = await db.query(sqlGetTeachers);
+    sqlGetTeachers = email && email !== '' ? sqlGetTeachers + ' where email = ?' : sqlGetTeachers;
+
+    const [teachers] = await db.query(sqlGetTeachers, [email]);
     res.status(200).send(teachers);
 });
 

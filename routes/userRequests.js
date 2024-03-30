@@ -10,8 +10,12 @@ const mysql = require('mysql2/promise');
 
 // Get all user requests
 router.get('/', [auth, admin], async (req, res) => {
+    let email = req.query.email;
+
     let sql = 'SELECT * FROM userrequests';
-    const [rows] = await db.query(sql);
+    sql = email && email !== '' ? sql + ' where email = ?' : sql;
+
+    const [rows] = await db.query(sql, [email]);
     res.status(200).send(rows);
 });
 

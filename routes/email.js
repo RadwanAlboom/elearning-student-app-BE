@@ -1,22 +1,25 @@
 const express = require('express');
 const nodemailer = require('nodemailer');
+
 const router = express.Router();
 
 router.post('/', (req, res) => {
     const { name, city, email, phone, message } = req.body;
     const transporter = nodemailer.createTransport({
-        service: 'gmail',
+        host: 'smtp-relay.brevo.com',
+        port: 587,
+        secure: false,
         auth: {
             user: 'radwanalboom@gmail.com',
-            pass: 'helloradwan@',
+            pass: 'DxjmrqW0BzVnpHvI',
         },
     });
 
+
     const mailOptions = {
         from: `<${email}>`,
-        to: `radwanalboom@gmail.com`,
-        cc: `${name} <${email}>`,
-        subject: 'Done With It',
+        to: `radwan.alboom@stu.najah.edu`,
+        subject: 'المبدع للتعليم الالكتروني',
         text: `Name: ${name} \nCity: ${city} \nPhone: ${phone} \nEmail: ${email} \nMessage: ${message}`,
     };
 
@@ -27,6 +30,7 @@ router.post('/', (req, res) => {
 
         return res.status(200).send('Message sent successfully');
     });
+
 });
 
 module.exports = router;
