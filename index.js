@@ -33,8 +33,8 @@ const {
 options = {
     cors: true,
     origins: [
-        'http://localhost:3000',
-        'https://science-school-elearning.herokuapp.com',
+        'https://creative-elearning.com',
+        'https://www.creative-elearning.site',
     ],
 };
 
@@ -44,8 +44,8 @@ const io = require('socket.io')(server, options);
 app.use(
     cors({
         origin: [
-            'http://localhost:3000',
-            'https://science-school-elearning.herokuapp.com',
+            'https://creative-elearning.com',
+            'https://www.creative-elearning.site',
         ],
     })
 );
