@@ -1,11 +1,11 @@
 const mysql = require('mysql2');
 
 const databaseConfigs = {
-    host: 'sql8.freesqldatabase.com',
+    host: 'student-app-db.c5c8q0syk3al.eu-central-1.rds.amazonaws.com',
     port: '3306',
-    user: 'sql8695381',
-    password: 'cnRE99aXJc',
-    database: 'sql8695381'
+    user: 'admin',
+    password: 'Aboalrood123',
+    database: 'app_student_db'
 }
 
 // create pool
