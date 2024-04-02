@@ -267,9 +267,6 @@ app.use("/api/email", email);
 app.use("/api/form", form);
 app.use("/api/auth", auth);
 
-app.get('/.well-known/pki-validation/BD45E9A7F4527C06CA77091BAEAD1542.txt', (req, res) => {
-    res.sendFile(__dirname + '/BD45E9A7F4527C06CA77091BAEAD1542.txt');
-});
 
 app.use(error);
 const port = process.env.PORT || 5000;
