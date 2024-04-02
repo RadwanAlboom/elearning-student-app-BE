@@ -274,13 +274,3 @@ app.get('/.well-known/pki-validation/BD45E9A7F4527C06CA77091BAEAD1542.txt', (req
 app.use(error);
 const port = process.env.PORT || 5000;
 server.listen(port, () => console.log(`Listening on port ${port}...`));
-
-const httpsServer = https.createServer(
-    {
-        key: fs.readFileSync(path.join(__dirname, "cert", "key.pem")),
-        cert: fs.readFileSync(path.join(__dirname, "cert", "cert.pem")),
-    },
-    app
-);
-
-httpsServer.listen(8443);
