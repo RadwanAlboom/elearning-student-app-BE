@@ -1,36 +1,44 @@
-const express = require('express');
-const nodemailer = require('nodemailer');
+require("dotenv").config();
+const express = require("express");
+const nodemailer = require("nodemailer");
 
 const router = express.Router();
 
-router.post('/', (req, res) => {
+router.post("/", async (req, res) => {
     const { name, city, email, phone, message } = req.body;
+    const body = `Name: ${name} \nCity: ${city} \nPhone: ${phone} \nEmail: ${email} \nMessage: ${message}`;
+
+    try {
+        await sendEmail(body, 'radwanalboom@gmail.com');
+        return res.status(200).send("Message sent successfully");
+    } catch (ex) {
+        return res.status(400).send("Message send fail");
+    }
+});
+
+async function sendEmail(body, to) {
+
     const transporter = nodemailer.createTransport({
-        host: 'smtp-relay.brevo.com',
-        port: 587,
+        host: "smtp.elasticemail.com",
+        port: 2525,
         secure: false,
         auth: {
-            user: 'radwanalboom@gmail.com',
-            pass: 'DxjmrqW0BzVnpHvI',
+            user: "ralboom@proton.me",
+            pass: "561022CD3061B40CBCF139EFFB47AE341313",
         },
     });
 
-
     const mailOptions = {
-        from: `<${email}>`,
-        to: `radwan.alboom@stu.najah.edu`,
-        subject: 'المبدع للتعليم الالكتروني',
-        text: `Name: ${name} \nCity: ${city} \nPhone: ${phone} \nEmail: ${email} \nMessage: ${message}`,
+        from: `${process.env.RADWAN_EMAIL}`,
+        to,
+        subject: "المبدع للتعليم الالكتروني",
+        text: body,
     };
 
-    transporter.sendMail(mailOptions, (error, info) => {
-        if (error) {
-            return res.status(400).send('Message send fail');
-        }
+    return transporter.sendMail(mailOptions);
+}
 
-        return res.status(200).send('Message sent successfully');
-    });
-
-});
-
-module.exports = router;
+module.exports = {
+    email: router,
+    sendEmail,
+};

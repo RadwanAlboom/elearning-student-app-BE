@@ -1,3 +1,4 @@
+require("dotenv").config();
 const Joi = require('joi');
 const bcrypt = require('bcryptjs');
 const _ = require('lodash');
@@ -6,21 +7,23 @@ const router = express.Router();
 const {db} = require('../db');
 const jwt = require('jsonwebtoken');
 const { v4: uuidv4 } = require('uuid');
+const {sendEmail} = require("./email");
 
 router.post('/', async (req, res) => {
     const { error } = validate(req.body);
     if (error) return res.status(400).send(error.details[0].message);
 
+    let emailBody = '';
     if (req.body.isModerator) {
         let sql = `SELECT * FROM teachers WHERE email = ?`;
         const [rows] = await db.query(sql, [req.body.email]);
-        let teacher = null;
+        
         if (!rows.length)
             return res
                 .status(400)
-                .send('Invalid email or password or incorrect major.');
+                .send('الايميل او كلمة السر او التخصص غير صحيح');;
 
-        teacher = rows[0];
+        let teacher = rows[0];
 
         const validPassword = await bcrypt.compare(
             req.body.password,
@@ -35,25 +38,20 @@ router.post('/', async (req, res) => {
             return res
                 .status(400)
                 .send('الايميل او كلمة السر او التخصص غير صحيح');
+        
+        const verificationCode = uuidv4();
+        let updateVerficationCode = `UPDATE teachers SET verificationCode = ? WHERE id = ?`;
+        await db.query(updateVerficationCode, [verificationCode, teacher.id]);
+        emailBody = `${req.body.email} :المستخدم` + '\n' + `${verificationCode} :رمز التحقق`;
 
-        const id = uuidv4();
-        teacher.loginId = id;
-
-        let sql2 = `UPDATE teachers SET loginId = ? WHERE id = ?`;
-        await db.query(sql2, [id, teacher.id]);
-
-        const token = teacherGenerateAuthToken(teacher);
-        res.send({
-            jwt: token,
-        });
     } else {
         let sql = `SELECT * FROM users WHERE email = ?`;
         const [rows] = await db.query(sql, [req.body.email]);
-        let user = null;
+       
         if (!rows.length)
             return res.status(400).send('الايميل او كلمة السر غير صحيحة');
 
-        user = rows[0];
+        let user = rows[0];
 
         const validPassword = await bcrypt.compare(
             req.body.password,
@@ -63,20 +61,115 @@ router.post('/', async (req, res) => {
             return res.status(400).send('الايميل او كلمة السر غير صحيحة');
         }
 
+        if (user.isAdmin) {
+            const id = uuidv4();
+            user.loginId = id;
+
+            let sql2 = `UPDATE users SET loginId = ? WHERE id = ?`;
+            await db.query(sql2, [id, user.id]);
+
+            const token = userGenerateAuthToken(user);
+            return res.send({
+                jwt: token,
+            });
+        }
+
         const fingerprint = req.body.fingerprint;
         const maxFingerprintCount = user.max_fingerprint_count;
         let fingerprintCount = user.fingerprint_count;
         let fingerprints = user.fingerprint === null ? '' : user.fingerprint;
 
-        if (!user.isAdmin && !fingerprints.includes(fingerprint)) {
+        if (!fingerprints.includes(fingerprint)) {
             if (fingerprintCount + 1 > maxFingerprintCount) {
                 return res.status(400).send('تعذر الدخول، لقد تجاوزت العدد المسموح به للاجهزة المرتبطة');
-            } else {
-                fingerprintCount++;
-                fingerprints = fingerprints + fingerprint + ',';
             }
         }
         
+        const verificationCode = uuidv4();
+        let updateVerficationCode = `UPDATE users SET verificationCode = ? WHERE id = ?`;
+        await db.query(updateVerficationCode, [verificationCode, user.id]);
+        emailBody = `${req.body.email} :المستخدم` + '\n' + `${verificationCode} :رمز التحقق`;
+    }
+
+    try {
+        await sendEmail(emailBody, req.body.email);
+    } catch (error) {
+        console.error(error);
+    }
+
+    return res.status(200).send('تم تحديد هوية المستخدم بنجاح');
+});
+
+router.post('/verification', async (req, res) => {
+    const { error } = validateVerification(req.body);
+    if (error) return res.status(400).send(error.details[0].message);
+
+    if (req.body.isModerator) {
+        let sql = `SELECT * FROM teachers WHERE email = ?`;
+        const [rows] = await db.query(sql, [req.body.email]);
+        
+        if (!rows.length)
+            return res
+                .status(400)
+                .send('الايميل او كلمة السر او التخصص غير صحيح');
+
+        let teacher = rows[0];
+
+        const validPassword = await bcrypt.compare(
+            req.body.password,
+            teacher.password
+        );
+        if (!validPassword)
+            return res
+                .status(400)
+                .send('الايميل او كلمة السر او التخصص غير صحيح');
+
+        if (teacher.course_id !== req.body.majorId)
+            return res
+                .status(400)
+                .send('الايميل او كلمة السر او التخصص غير صحيح');
+        
+        if (teacher.verificationCode !== req.body.code) {
+            return res.status(400).send('رقم التحقق غير صحيح');
+        }
+
+        const id = uuidv4();
+        teacher.loginId = id;
+
+        let sql2 = `UPDATE teachers SET loginId = ? WHERE id = ?`;
+        await db.query(sql2, [id, teacher.id]);
+
+        const token = teacherGenerateAuthToken(teacher);
+        return res.send({
+            jwt: token,
+        });
+
+    } else {
+        let sql = `SELECT * FROM users WHERE email = ?`;
+        const [rows] = await db.query(sql, [req.body.email]);
+        
+        if (!rows.length)
+            return res.status(400).send('الايميل او كلمة السر غير صحيحة');
+
+        let user = rows[0];
+
+        const validPassword = await bcrypt.compare(
+            req.body.password,
+            user.password
+        );
+        if (!validPassword) {
+            return res.status(400).send('الايميل او كلمة السر غير صحيحة');
+        }
+
+        if (user.verificationCode !== req.body.code) {
+            return res.status(400).send('رقم التحقق غير صحيح');
+        }
+
+        const fingerprint = req.body.fingerprint;
+        let fingerprintCount = ++user.fingerprint_count;
+        let fingerprints = user.fingerprint === null ? '' : user.fingerprint;
+        fingerprints = fingerprints + fingerprint + ',';
+
         const id = uuidv4();
         user.loginId = id;
 
@@ -84,10 +177,11 @@ router.post('/', async (req, res) => {
         await db.query(sql2, [id, fingerprints, fingerprintCount, ++user.login_count, user.id]);
 
         const token = userGenerateAuthToken(user);
-        res.send({
+        return res.send({
             jwt: token,
         });
     }
+
 });
 
 function validate(req) {
@@ -96,6 +190,19 @@ function validate(req) {
         password: Joi.string().min(5).max(255).required(),
         isModerator: Joi.boolean().required(),
         majorId: Joi.number().integer().allow(null),
+        fingerprint: Joi.number().integer().required()
+    };
+
+    return Joi.validate(req, schema);
+}
+
+function validateVerification(req) {
+    const schema = {
+        email: Joi.string().min(5).max(255).required().email(),
+        password: Joi.string().min(5).max(255).required(),
+        isModerator: Joi.boolean().required(),
+        majorId: Joi.number().integer().allow(null),
+        code: Joi.string().min(10).max(255).required(),
         fingerprint: Joi.number().integer().required()
     };
 

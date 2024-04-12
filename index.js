@@ -2,7 +2,7 @@ require("express-async-errors");
 const http = require("http");
 const https = require("https");
 const fs = require("fs");
-const path = require('path')
+const path = require("path");
 const error = require("./middleware/error");
 var cors = require("cors");
 const express = require("express");
@@ -16,7 +16,7 @@ const userRequests = require("./routes/userRequests");
 const form = require("./routes/form");
 const messages = require("./routes/messages");
 const profile = require("./routes/profile");
-const email = require("./routes/email");
+const { email } = require("./routes/email");
 const usersRoutes = require("./routes/users");
 const teachers = require("./routes/teachers");
 const chatCord = require("./routes/chatCord");
@@ -267,9 +267,12 @@ app.use("/api/email", email);
 app.use("/api/form", form);
 app.use("/api/auth", auth);
 
-app.get('/.well-known/pki-validation/BD45E9A7F4527C06CA77091BAEAD1542.txt', (req, res) => {
-    res.sendFile(__dirname + '/BD45E9A7F4527C06CA77091BAEAD1542.txt');
-});
+app.get(
+    "/.well-known/pki-validation/BD45E9A7F4527C06CA77091BAEAD1542.txt",
+    (req, res) => {
+        res.sendFile(__dirname + "/BD45E9A7F4527C06CA77091BAEAD1542.txt");
+    }
+);
 
 app.use(error);
 const port = process.env.PORT || 5000;
