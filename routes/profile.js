@@ -2,9 +2,8 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const router = express.Router();
 const {db} = require('../db');
-const path = require('path');
-const fs = require('fs');
 const auth = require('../middleware/auth');
+const moderatorAdmin = require('../middleware/moderatorAdmin');
 
 
 router.get('/:id', auth, async (req, res) => {
@@ -76,6 +75,13 @@ router.put('/password/:id', auth, async (req, res) => {
         await db.query(sqlUpdatePass, [req.body.password, req.params.id]);
     }
     res.status(200).send('ok');
+});
+
+router.put('/whatsapp/:id', [auth, moderatorAdmin], async (req, res) => {
+    const {link} = req.body;
+    let sqlUpdateWhats = `UPDATE teachers SET whatsapp = ? WHERE id = ?`;
+    await db.query(sqlUpdateWhats, [link, req.params.id]);
+    res.status(200).send({newLink: link});
 });
 
 // function removeFile(filePath) {
