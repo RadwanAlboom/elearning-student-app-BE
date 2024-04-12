@@ -166,9 +166,17 @@ router.post('/verification', async (req, res) => {
         }
 
         const fingerprint = req.body.fingerprint;
-        let fingerprintCount = ++user.fingerprint_count;
+        const maxFingerprintCount = user.max_fingerprint_count;
+        let fingerprintCount = user.fingerprint_count;
         let fingerprints = user.fingerprint === null ? '' : user.fingerprint;
-        fingerprints = fingerprints + fingerprint + ',';
+        if (!user.isAdmin && !fingerprints.includes(fingerprint)) {
+            if (fingerprintCount + 1 > maxFingerprintCount) {
+                return res.status(400).send('تعذر الدخول، لقد تجاوزت العدد المسموح به للاجهزة المرتبطة');
+            } else {
+                fingerprintCount++;
+                fingerprints = fingerprints + fingerprint + ',';
+            }
+        }
 
         const id = uuidv4();
         user.loginId = id;
