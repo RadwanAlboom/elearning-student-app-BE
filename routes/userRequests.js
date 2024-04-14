@@ -25,7 +25,7 @@ router.post('/', async (req, res) => {
     if (error) return res.status(400).send(error.details[0].message);
 
     let sql = `SELECT * FROM userrequests WHERE email = ?`;
-    const [rows] = await db.query(sql, [req.body.email]);
+    const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
 
     if (rows.length > 0)
         return res.status(400).send('User already registered.');
