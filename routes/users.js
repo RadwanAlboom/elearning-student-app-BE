@@ -6,9 +6,9 @@ const auth = require('../middleware/auth');
 const admin = require('../middleware/admin');
 
 router.get('/', [auth, admin], async (req, res) => {
-    let email = req.query.email;
+    let email = req.query.email.toLowerCase();
     let sqlGetUsers = `SELECT id, name, email, isModerator, fingerprint_count, login_count, max_fingerprint_count FROM users WHERE isAdmin IS NULL`;
-    sqlGetUsers = email && email !== '' ? sqlGetUsers + ' and email = ?' : sqlGetUsers;
+    sqlGetUsers = email && email !== '' ? sqlGetUsers + ' and lower(email) = ?' : sqlGetUsers;
 
     const [users] = await db.query(sqlGetUsers, [email]);
     res.status(200).send(users);

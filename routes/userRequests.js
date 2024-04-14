@@ -10,10 +10,10 @@ const mysql = require('mysql2/promise');
 
 // Get all user requests
 router.get('/', [auth, admin], async (req, res) => {
-    let email = req.query.email;
+    let email = req.query.email.toLowerCase();
 
     let sql = 'SELECT * FROM userrequests';
-    sql = email && email !== '' ? sql + ' where email = ?' : sql;
+    sql = email && email !== '' ? sql + ' where lower(email) = ?' : sql;
 
     const [rows] = await db.query(sql, [email]);
     res.status(200).send(rows);
@@ -24,20 +24,21 @@ router.post('/', async (req, res) => {
     const { error } = validateUserRequest(req.body);
     if (error) return res.status(400).send(error.details[0].message);
 
-    let sql = `SELECT * FROM userrequests WHERE email = ?`;
-    const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
+    const lowerCaseEmail = req.body.email.toLowerCase();
+    let sql = `SELECT * FROM userrequests WHERE lower(email) = ?`;
+    const [rows] = await db.query(sql, [lowerCaseEmail]);
 
     if (rows.length > 0)
         return res.status(400).send('User already registered.');
 
-    let sql2 = `SELECT * FROM teachers WHERE email = ?`;
-    const [rows2] = await db.query(sql2, [req.body.email]);
+    let sql2 = `SELECT * FROM teachers WHERE lower(email) = ?`;
+    const [rows2] = await db.query(sql2, [lowerCaseEmail]);
 
     if (rows2.length > 0)
         return res.status(400).send('User already registered.');
 
-    let sql3 = `SELECT * FROM users WHERE email = ?`;
-    const [rows3] = await db.query(sql3, [req.body.email]);
+    let sql3 = `SELECT * FROM users WHERE lower(email) = ?`;
+    const [rows3] = await db.query(sql3, [lowerCaseEmail]);
 
     if (rows3.length > 0)
         return res.status(400).send('User already registered.');

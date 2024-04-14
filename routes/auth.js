@@ -15,8 +15,8 @@ router.post('/', async (req, res) => {
 
     let emailBody = '';
     if (req.body.isModerator) {
-        let sql = `SELECT * FROM teachers WHERE email = ?`;
-        const [rows] = await db.query(sql, [req.body.email]);
+        let sql = `SELECT * FROM teachers WHERE lower(email) = ?`;
+        const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
         
         if (!rows.length)
             return res
@@ -45,8 +45,8 @@ router.post('/', async (req, res) => {
         emailBody = `${req.body.email} :المستخدم` + '\n' + `${verificationCode} :رمز التحقق`;
 
     } else {
-        let sql = `SELECT * FROM users WHERE email = ?`;
-        const [rows] = await db.query(sql, [req.body.email]);
+        let sql = `SELECT * FROM users WHERE lower(email) = ?`;
+        const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
        
         if (!rows.length)
             return res.status(400).send('الايميل او كلمة السر غير صحيحة');
@@ -105,8 +105,8 @@ router.post('/verification', async (req, res) => {
     if (error) return res.status(400).send(error.details[0].message);
 
     if (req.body.isModerator) {
-        let sql = `SELECT * FROM teachers WHERE email = ?`;
-        const [rows] = await db.query(sql, [req.body.email]);
+        let sql = `SELECT * FROM teachers WHERE lower(email) = ?`;
+        const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
         
         if (!rows.length)
             return res
@@ -145,8 +145,8 @@ router.post('/verification', async (req, res) => {
         });
 
     } else {
-        let sql = `SELECT * FROM users WHERE email = ?`;
-        const [rows] = await db.query(sql, [req.body.email]);
+        let sql = `SELECT * FROM users WHERE lower(email) = ?`;
+        const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
         
         if (!rows.length)
             return res.status(400).send('الايميل او كلمة السر غير صحيحة');
