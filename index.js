@@ -20,6 +20,7 @@ const { email } = require("./routes/email");
 const usersRoutes = require("./routes/users");
 const teachers = require("./routes/teachers");
 const chatCord = require("./routes/chatCord");
+const usersUnit = require("./routes/usersUnit");
 const { saveMsg, saveChat } = require("./messages");
 const {
     userJoin,
@@ -31,6 +32,8 @@ const {
 const {
     registerLoginNotification,
     registerRequestNotification,
+    unassignStudentFromUnitNotification,
+    assignStudentToUnitNotification
 } = require("./notification");
 
 options = {
@@ -43,7 +46,16 @@ options = {
 };
 
 const server = http.createServer(app);
-const io = require("socket.io")(server, options);
+
+const httpsServer = https.createServer(
+    {
+        key: fs.readFileSync(path.join(__dirname, "cert", "private.key")),
+        cert: fs.readFileSync(path.join(__dirname, "cert", "certificate.crt")),
+    },
+    app
+);
+
+const io = require("socket.io")(httpsServer, options);
 
 app.use(
     cors({
@@ -224,6 +236,7 @@ io.on("connect", (socket) => {
 
         const recevieUser = getUser(receiverId);
         const senderUser = getUser(senderId);
+
         let savedMsg = await saveMsg(
             senderId,
             senderName,
@@ -240,6 +253,22 @@ io.on("connect", (socket) => {
             savedMsg,
             person,
         });
+    });
+
+    socket.on("unassignStudentFromUnit", ({ receiver, unitId }) => {
+        const { id } = receiver;
+        const recevierUser = getUser(id);
+        if (!recevierUser) return;
+        unassignStudentFromUnitNotification(id, unitId);
+        io.to(recevierUser.socketId).emit("refreshStudentUnits", {});
+    });
+
+    socket.on("assignStudentToUnit", ({ receiver, unitId }) => {
+        const { id } = receiver;
+        const recevierUser = getUser(id);
+        if (!recevierUser) return;
+        assignStudentToUnitNotification(id, unitId);
+        io.to(recevierUser.socketId).emit("refreshStudentUnits", {});
     });
 
     //when disconnect
@@ -266,6 +295,7 @@ app.use("/api/profile", profile);
 app.use("/api/email", email);
 app.use("/api/form", form);
 app.use("/api/auth", auth);
+app.use("/api/users-unit", usersUnit);
 
 app.get(
     "/.well-known/pki-validation/BD45E9A7F4527C06CA77091BAEAD1542.txt",
@@ -277,13 +307,5 @@ app.get(
 app.use(error);
 const port = process.env.PORT || 5000;
 server.listen(port, () => console.log(`Listening on port ${port}...`));
-
-const httpsServer = https.createServer(
-    {
-        key: fs.readFileSync(path.join(__dirname, "cert", "private.key")),
-        cert: fs.readFileSync(path.join(__dirname, "cert", "certificate.crt")),
-    },
-    app
-);
 
 httpsServer.listen(8443);

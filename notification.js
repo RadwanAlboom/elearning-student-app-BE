@@ -1,32 +1,64 @@
-const {db} = require('./db');
+const { db } = require("./db");
 const registerLoginNotification = async (user) => {
-    let sqlInsertLoginNotification = '';
-    if (user.role === 'moderator') {
+    let sqlInsertLoginNotification = "";
+
+    if (user.role === "moderator") {
         sqlInsertLoginNotification =
-            'INSERT INTO usernotifications (teacher_id, name, description, type) VALUES (?, ?, ?, ?)';
+            "INSERT INTO usernotifications (teacher_id, name, description, type) VALUES (?, ?, ?, ?)";
     } else {
+        let sqlGetUser = "select * from users where id = ?";
+
+        const [users] = await db.query(sqlGetUser, [user.id]);
+        if (users && users.length && users[0].login_count > 1) {
+            return;
+        }
+
         sqlInsertLoginNotification =
-            'INSERT INTO usernotifications (user_id, name, description, type) VALUES (?, ?, ?, ?)';
+            "INSERT INTO usernotifications (user_id, name, description, type) VALUES (?, ?, ?, ?)";
     }
 
-    try {
-        await db.query(sqlInsertLoginNotification, [
-            user.id,
-            `${user.name} تسجيل دخول`,
-            'تم تسجيل الدخول مرة اخرى مرحبا بك',
-            user.type,
-        ]);
-    } catch (err) {
-        console.log(err);
-    }
+    await db.query(sqlInsertLoginNotification, [
+        user.id,
+        `${user.name} تسجيل دخول`,
+        "تم تسجيل الدخول مرة اخرى مرحبا بك",
+        user.type,
+    ]);
+};
+
+const unassignStudentFromUnitNotification = async (userId, unitId) => {
+    let sqlGetUnit = "select * from chapters where id = ?";
+    const [unit] = await db.query(sqlGetUnit, [unitId]);
+
+    let unassignStudentFromUnitNotification =
+        "INSERT INTO usernotifications (user_id, name, description, type) VALUES (?, ?, ?, ?)";
+    await db.query(unassignStudentFromUnitNotification, [
+        userId,
+        "اشعار ازالة وحدة مساق",
+        `${unit[0].name} :لقد تم ازالتك من هذه الوحدة`,
+        "unit",
+    ]);
+};
+
+const assignStudentToUnitNotification = async (userId, unitId) => {
+    let sqlGetUnit = "select * from chapters where id = ?";
+    const [unit] = await db.query(sqlGetUnit, [unitId]);
+
+    let assignStudentToUnitNotification =
+        "INSERT INTO usernotifications (user_id, name, description, type) VALUES (?, ?, ?, ?)";
+    await db.query(assignStudentToUnitNotification, [
+        userId,
+        "اشعار اضافة وحدة مساق",
+        `${unit[0].name} :لقد تم اضافتك الى هذه الوحدة`,
+        "unit",
+    ]);
 };
 
 const registerRequestNotification = async ({ name, email, type }) => {
-    sqlGetId = 'SELECT * FROM users WHERE isAdmin = ?';
+    sqlGetId = "SELECT * FROM users WHERE isAdmin = ?";
     const [getID] = await db.query(sqlGetId, 1);
 
     let sqlInsertLoginNotification =
-        'INSERT INTO usernotifications (user_id, name, description, type) VALUES (?, ?, ?, ?)';
+        "INSERT INTO usernotifications (user_id, name, description, type) VALUES (?, ?, ?, ?)";
 
     try {
         await db.query(sqlInsertLoginNotification, [
@@ -40,4 +72,9 @@ const registerRequestNotification = async ({ name, email, type }) => {
     }
 };
 
-module.exports = { registerLoginNotification, registerRequestNotification };
+module.exports = {
+    registerLoginNotification,
+    registerRequestNotification,
+    unassignStudentFromUnitNotification,
+    assignStudentToUnitNotification,
+};
