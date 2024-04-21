@@ -349,15 +349,37 @@ router.delete("/units/:id", [auth, moderatorAdmin], async (req, res) => {
 
 // get all lessons of a specific chapter
 router.get("/lessons", auth, async (req, res) => {
-    let sqlGetLessons = "SELECT * FROM lessons";
-    const [lessons] = await db.query(sqlGetLessons, [req.params.id]);
-    res.status(200).send(lessons);
+    const {unitId} = req.query;
+    const {id : userId, isModerator, isAdmin} = req.user;
+
+    if (!isAdmin && !isModerator) {
+        let sqlGetUserChapter = "select * from user_chapter where user_id = ? and chapter_id = ?";
+        const [userChapter] = await db.query(sqlGetUserChapter, [userId, unitId]);
+        if (!userChapter || !userChapter.length) {
+            return res.status(200).send([]);
+        }
+    }
+
+    let sqlGetLessons = "SELECT * FROM lessons where chapter_id = ?";
+    const [lessons] = await db.query(sqlGetLessons, [unitId]);
+    return res.status(200).send(lessons);
 });
 
 // get all exams of a specific chapter
 router.get("/exams", auth, async (req, res) => {
-    let sqlGetExams = "SELECT * FROM exams";
-    const [exams] = await db.query(sqlGetExams);
+    const {unitId} = req.query;
+    const {id : userId, isModerator, isAdmin} = req.user;
+
+    if (!isAdmin && !isModerator) {
+        let sqlGetUserChapter = "select * from user_chapter where user_id = ? and chapter_id = ?";
+        const [userChapter] = await db.query(sqlGetUserChapter, [userId, unitId]);
+        if (!userChapter || !userChapter.length) {
+            return res.status(200).send([]);
+        }
+    }
+
+    let sqlGetExams = "SELECT * FROM exams where chapter_id = ?";
+    const [exams] = await db.query(sqlGetExams, [unitId]);
     res.status(200).send(exams);
 });
 
@@ -409,8 +431,19 @@ router.delete("/lessons/:id", [auth, moderatorAdmin], async (req, res) => {
 
 //getting pdf files
 router.get("/files", auth, async (req, res) => {
-    let sqlGetFiles = "SELECT * FROM files";
-    const [files] = await db.query(sqlGetFiles);
+    const {unitId} = req.query;
+    const {id : userId, isModerator, isAdmin} = req.user;
+
+    if (!isAdmin && !isModerator) {
+        let sqlGetUserChapter = "select * from user_chapter where user_id = ? and chapter_id = ?";
+        const [userChapter] = await db.query(sqlGetUserChapter, [userId, unitId]);
+        if (!userChapter || !userChapter.length) {
+            return res.status(200).send([]);
+        }
+    }
+    
+    let sqlGetFiles = "SELECT * FROM files where chapter_id = ?";
+    const [files] = await db.query(sqlGetFiles, [unitId]);
     res.status(200).send(files);
 });
 
