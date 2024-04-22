@@ -49,7 +49,7 @@ router.put('/:id', [auth, admin], async (req, res) => {
 });
 
 router.delete('/:id', [auth, admin], async (req, res) => {
-    let sqlDeleteUser = 'DELETE FROM USERS WHERE id = ? ';
+    let sqlDeleteUser = 'DELETE FROM users WHERE id = ? ';
     await db.query(sqlDeleteUser, [req.params.id]);
     res.status(200).send({ id: req.params.id });
 });
