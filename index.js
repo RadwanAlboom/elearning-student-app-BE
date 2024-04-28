@@ -1,8 +1,8 @@
 require("express-async-errors");
 const http = require("http");
-const https = require("https");
-const fs = require("fs");
-const path = require("path");
+// const https = require("https");
+// const fs = require("fs");
+// const path = require("path");
 const error = require("./middleware/error");
 var cors = require("cors");
 const express = require("express");
@@ -41,28 +41,28 @@ options = {
     origins: [
         "http://localhost:3000",
         "https://creative-elearning.com",
-        "https://3.71.78.200",
+        "https://elearning-student-app-be.onrender.com",
     ],
 };
 
 const server = http.createServer(app);
 
-const httpsServer = https.createServer(
-    {
-        key: fs.readFileSync(path.join(__dirname, "cert", "private.key")),
-        cert: fs.readFileSync(path.join(__dirname, "cert", "certificate.crt")),
-    },
-    app
-);
+// const httpsServer = https.createServer(
+//     {
+//         key: fs.readFileSync(path.join(__dirname, "cert", "private.key")),
+//         cert: fs.readFileSync(path.join(__dirname, "cert", "certificate.crt")),
+//     },
+//     app
+// );
 
-const io = require("socket.io")(httpsServer, options);
+const io = require("socket.io")(server, options);
 
 app.use(
     cors({
         origin: [
             "http://localhost:3000",
             "https://creative-elearning.com",
-            "https://3.71.78.200",
+            "https://elearning-student-app-be.onrender.com",
         ],
     })
 );
@@ -304,15 +304,15 @@ app.use("/api/form", form);
 app.use("/api/auth", auth);
 app.use("/api/users-unit", usersUnit);
 
-app.get(
-    "/.well-known/pki-validation/BD45E9A7F4527C06CA77091BAEAD1542.txt",
-    (req, res) => {
-        res.sendFile(__dirname + "/BD45E9A7F4527C06CA77091BAEAD1542.txt");
-    }
-);
+// app.get(
+//     "/.well-known/pki-validation/BD45E9A7F4527C06CA77091BAEAD1542.txt",
+//     (req, res) => {
+//         res.sendFile(__dirname + "/BD45E9A7F4527C06CA77091BAEAD1542.txt");
+//     }
+// );
 
 app.use(error);
 const port = process.env.PORT || 5000;
 server.listen(port, () => console.log(`Listening on port ${port}...`));
 
-httpsServer.listen(8443);
+// httpsServer.listen(8443);
