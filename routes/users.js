@@ -7,7 +7,7 @@ const admin = require('../middleware/admin');
 
 router.get('/', [auth, admin], async (req, res) => {
     let email = req.query.email.toLowerCase();
-    let sqlGetUsers = `SELECT id, name, email, isModerator, fingerprint_count, login_count, max_fingerprint_count FROM users WHERE isAdmin IS NULL`;
+    let sqlGetUsers = `SELECT id, name, email, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users WHERE isAdmin IS NULL`;
     sqlGetUsers = email && email !== '' ? sqlGetUsers + ' and lower(email) = ?' : sqlGetUsers;
 
     const [users] = await db.query(sqlGetUsers, [email]);
@@ -39,7 +39,7 @@ router.put('/:id', [auth, admin], async (req, res) => {
     }
 
     let sqlGetUpdatedStudent =
-        'SELECT id, name, email, isModerator, fingerprint_count, login_count, max_fingerprint_count FROM users WHERE id = ?';
+        'SELECT id, name, email, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users WHERE id = ?';
     const [student] = await db.query(sqlGetUpdatedStudent, [req.params.id]);
 
     res.status(200).send({
@@ -48,10 +48,26 @@ router.put('/:id', [auth, admin], async (req, res) => {
     });
 });
 
+router.put('/block/:id', [auth, admin], async (req, res) => {
+    const {isBlock} = req.body;
+    const {id: userId} = req.params;
+    let sqlUpdateUserBlockStatus = 'update users set isBlocked = ? where id = ?';
+    await db.query(sqlUpdateUserBlockStatus, [isBlock, userId]);
+    
+    let sqlGetUpdatedStudent =
+        'SELECT id, name, email, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users WHERE id = ?';
+    const [student] = await db.query(sqlGetUpdatedStudent, [userId]);
+
+    return res.status(200).send({
+        id: req.params.id,
+        newStudent: student[0],
+    });
+});
+
 router.delete('/:id', [auth, admin], async (req, res) => {
     let sqlDeleteUser = 'DELETE FROM users WHERE id = ? ';
     await db.query(sqlDeleteUser, [req.params.id]);
-    res.status(200).send({ id: req.params.id });
+    return res.status(200).send({ id: req.params.id });
 });
 
 module.exports = router;

@@ -271,6 +271,13 @@ io.on("connect", (socket) => {
         io.to(recevierUser.socketId).emit("refreshStudentUnits", {});
     });
 
+    socket.on("blockUser", ({ receiver }) => {
+        const { id } = receiver;
+        const recevierUser = getUser(id);
+        if (!recevierUser) return;
+        io.to(recevierUser.socketId).emit("refreshLessonsPage", {});
+    });
+
     //when disconnect
     socket.on("RefreshSocketIds", ({ userId }) => {
         userLeave(userId);

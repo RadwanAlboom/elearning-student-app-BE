@@ -16,9 +16,10 @@ module.exports = async function (req, res, next) {
             let sql = `SELECT * FROM teachers WHERE id = ?`;
             const [rows] = await db.query(sql, [decoded.id]);
             let teacher = null;
-            if (!rows.length) return res.status(400).send('Teacher not found.');
+            if (!rows.length) return res.status(401).send('Teacher not found.');
 
             teacher = rows[0];
+            if (teacher.isBlocked) return res.status(401).send('Teacher Blocked.');
 
             if (teacher.loginId !== decoded.loginId)
                 return res.status(401).send('Invalid token.');
@@ -26,9 +27,10 @@ module.exports = async function (req, res, next) {
             let sql = `SELECT * FROM users WHERE id = ?`;
             const [rows] = await db.query(sql, [decoded.id]);
             let user = null;
-            if (!rows.length) return res.status(400).send('User not found.');
+            if (!rows.length) return res.status(401).send('User not found.');
 
             user = rows[0];
+            if (user.isBlocked) return res.status(401).send('User Blocked.');
 
             if (user.loginId !== decoded.loginId)
                 return res.status(401).send('Invalid token.');
