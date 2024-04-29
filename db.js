@@ -1,11 +1,11 @@
 const mysql = require('mysql2');
 
 const databaseConfigs = {
-    host: 'student-app-db.c5c8q0syk3al.eu-central-1.rds.amazonaws.com',
-    port: '3306',
-    user: 'admin',
-    password: 'Aboalrood123',
-    database: 'app_student_db'
+    host: 'mysql-app-student-db-radwanalboom-bcf8.j.aivencloud.com',
+    port: '13730',
+    user: 'avnadmin',
+    password: 'AVNS_0aUHcx397tA4H9D2hhV',
+    database: 'defaultdb'
 }
 
 // create pool
