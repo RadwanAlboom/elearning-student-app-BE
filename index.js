@@ -33,7 +33,7 @@ const {
     registerLoginNotification,
     registerRequestNotification,
     unassignStudentFromUnitNotification,
-    assignStudentToUnitNotification
+    assignStudentToUnitNotification,
 } = require("./notification");
 
 options = {
@@ -310,6 +310,10 @@ app.use("/api/users-unit", usersUnit);
 //         res.sendFile(__dirname + "/BD45E9A7F4527C06CA77091BAEAD1542.txt");
 //     }
 // );
+
+app.get("/health", (req, res) => {
+    res.status(200).send("Server up and running");
+});
 
 app.use(error);
 const port = process.env.PORT || 5000;
