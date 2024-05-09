@@ -72,9 +72,27 @@ const registerRequestNotification = async ({ name, email, type }) => {
     }
 };
 
+const fraudNotiofication = async (email) => {
+    sqlGetAdmins = "SELECT id FROM users WHERE isAdmin = ?";
+    const [admins] = await db.query(sqlGetAdmins, 1);
+
+    let sqlInsertFraudNotification =
+        "INSERT INTO usernotifications (user_id, name, description, type) VALUES (?, ?, ?, ?)";
+
+    for (var admin of admins) {
+        await db.query(sqlInsertFraudNotification, [
+            admin.id,
+            `Fraud Detection`,
+            `⚠️ User with this email ( ${email} ) opened dev tools`,
+            'fraud',
+        ]);
+    }
+};
+
 module.exports = {
     registerLoginNotification,
     registerRequestNotification,
     unassignStudentFromUnitNotification,
     assignStudentToUnitNotification,
+    fraudNotiofication
 };

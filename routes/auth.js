@@ -22,7 +22,7 @@ router.post("/", async (req, res) => {
         if (!rows.length)
             return res
                 .status(400)
-                .send("الايميل او كلمة السر او التخصص غير صحيح");
+                .send("البريد الإلكتروني او كلمة السر او التخصص غير صحيح");
 
         let teacher = rows[0];
 
@@ -33,12 +33,12 @@ router.post("/", async (req, res) => {
         if (!validPassword)
             return res
                 .status(400)
-                .send("الايميل او كلمة السر او التخصص غير صحيح");
+                .send("البريد الإلكتروني او كلمة السر او التخصص غير صحيح");
 
         if (teacher.course_id !== req.body.majorId)
             return res
                 .status(400)
-                .send("الايميل او كلمة السر او التخصص غير صحيح");
+                .send("البريد الإلكتروني او كلمة السر او التخصص غير صحيح");
 
         if (teacher.isBlocked) {
             return res
@@ -58,7 +58,7 @@ router.post("/", async (req, res) => {
         const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
 
         if (!rows.length)
-            return res.status(400).send("الايميل او كلمة السر غير صحيحة");
+            return res.status(400).send("البريد الإلكتروني او كلمة السر غير صحيحة");
 
         let user = rows[0];
 
@@ -67,7 +67,7 @@ router.post("/", async (req, res) => {
             user.password
         );
         if (!validPassword) {
-            return res.status(400).send("الايميل او كلمة السر غير صحيحة");
+            return res.status(400).send("البريد الإلكتروني او كلمة السر غير صحيحة");
         }
 
         if (user.isBlocked) {
@@ -133,7 +133,7 @@ router.post("/verification", async (req, res) => {
         if (!rows.length)
             return res
                 .status(400)
-                .send("الايميل او كلمة السر او التخصص غير صحيح");
+                .send("البريد الإلكتروني او كلمة السر او التخصص غير صحيح");
 
         let teacher = rows[0];
 
@@ -144,12 +144,12 @@ router.post("/verification", async (req, res) => {
         if (!validPassword)
             return res
                 .status(400)
-                .send("الايميل او كلمة السر او التخصص غير صحيح");
+                .send("البريد الإلكتروني او كلمة السر او التخصص غير صحيح");
 
         if (teacher.course_id !== req.body.majorId)
             return res
                 .status(400)
-                .send("الايميل او كلمة السر او التخصص غير صحيح");
+                .send("البريد الإلكتروني او كلمة السر او التخصص غير صحيح");
 
         if (teacher.verificationCode !== req.body.code) {
             return res.status(400).send("رقم التحقق غير صحيح");
@@ -170,7 +170,7 @@ router.post("/verification", async (req, res) => {
         const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
 
         if (!rows.length)
-            return res.status(400).send("الايميل او كلمة السر غير صحيحة");
+            return res.status(400).send("البريد الإلكتروني او كلمة السر غير صحيحة");
 
         let user = rows[0];
 
@@ -179,7 +179,7 @@ router.post("/verification", async (req, res) => {
             user.password
         );
         if (!validPassword) {
-            return res.status(400).send("الايميل او كلمة السر غير صحيحة");
+            return res.status(400).send("البريد الإلكتروني او كلمة السر غير صحيحة");
         }
 
         if (user.verificationCode !== req.body.code) {
@@ -228,7 +228,7 @@ router.post("/me", [auth], (req, res) => {
 
 function validate(req) {
     const schema = {
-        email: Joi.string().min(5).max(255).required().email(),
+        email: Joi.string().min(5).max(255).required().email().regex(/@gmail\.com$/),
         password: Joi.string().min(5).max(255).required(),
         isModerator: Joi.boolean().required(),
         majorId: Joi.number().integer().allow(null),
@@ -240,7 +240,7 @@ function validate(req) {
 
 function validateVerification(req) {
     const schema = {
-        email: Joi.string().min(5).max(255).required().email(),
+        email: Joi.string().min(5).max(255).required().email().regex(/@gmail\.com$/),
         password: Joi.string().min(5).max(255).required(),
         isModerator: Joi.boolean().required(),
         majorId: Joi.number().integer().allow(null),

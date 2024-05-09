@@ -34,6 +34,7 @@ const {
     registerRequestNotification,
     unassignStudentFromUnitNotification,
     assignStudentToUnitNotification,
+    fraudNotiofication
 } = require("./notification");
 
 options = {
@@ -284,6 +285,11 @@ io.on("connect", (socket) => {
         removeUser(userId);
         addUser(userId, socket.id);
         io.emit("getUsers", users);
+    });
+
+    socket.on("fraud", ({ email }) => {
+        fraudNotiofication(email);
+        io.emit("fraudNotification", {});
     });
 });
 

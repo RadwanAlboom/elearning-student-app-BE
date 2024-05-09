@@ -1,26 +1,27 @@
-const bcrypt = require('bcryptjs');
-const Joi = require('joi');
-const express = require('express');
-const {db, databaseConfigs} = require('../db');
-const { v4: uuidv4 } = require('uuid');
+const bcrypt = require("bcryptjs");
+const Joi = require("joi");
+const express = require("express");
+const { db, databaseConfigs } = require("../db");
+const { v4: uuidv4 } = require("uuid");
 const router = express.Router();
-const auth = require('../middleware/auth');
-const admin = require('../middleware/admin');
-const mysql = require('mysql2/promise');
+const auth = require("../middleware/auth");
+const admin = require("../middleware/admin");
+const { sendEmail } = require("./email");
+const mysql = require("mysql2/promise");
 
 // Get all user requests
-router.get('/', [auth, admin], async (req, res) => {
+router.get("/", [auth, admin], async (req, res) => {
     let email = req.query.email.toLowerCase();
 
-    let sql = 'SELECT * FROM userrequests';
-    sql = email && email !== '' ? sql + ' where lower(email) = ?' : sql;
+    let sql = "SELECT * FROM userrequests";
+    sql = email && email !== "" ? sql + " where lower(email) = ?" : sql;
 
     const [rows] = await db.query(sql, [email]);
     res.status(200).send(rows);
 });
 
 //user sign up and wait for the permetion of the admin
-router.post('/', async (req, res) => {
+router.post("/", async (req, res) => {
     const { error } = validateUserRequest(req.body);
     if (error) return res.status(400).send(error.details[0].message);
 
@@ -29,19 +30,19 @@ router.post('/', async (req, res) => {
     const [rows] = await db.query(sql, [lowerCaseEmail]);
 
     if (rows.length > 0)
-        return res.status(400).send('User already registered.');
+        return res.status(400).send("User already registered.");
 
     let sql2 = `SELECT * FROM teachers WHERE lower(email) = ?`;
     const [rows2] = await db.query(sql2, [lowerCaseEmail]);
 
     if (rows2.length > 0)
-        return res.status(400).send('User already registered.');
+        return res.status(400).send("User already registered.");
 
     let sql3 = `SELECT * FROM users WHERE lower(email) = ?`;
     const [rows3] = await db.query(sql3, [lowerCaseEmail]);
 
     if (rows3.length > 0)
-        return res.status(400).send('User already registered.');
+        return res.status(400).send("User already registered.");
 
     const salt = await bcrypt.genSalt(10);
     req.body.password = await bcrypt.hash(req.body.password, salt);
@@ -55,18 +56,18 @@ router.post('/', async (req, res) => {
         req.body.majorId,
     ]);
 
-    res.status(200).send('ok');
+    res.status(200).send("ok");
 });
 
 //admin Delete a request
-router.delete('/:id', [auth, admin], async (req, res) => {
+router.delete("/:id", [auth, admin], async (req, res) => {
     let sql = `DELETE FROM userrequests WHERE id = ?`;
     await db.query(sql, [req.params.id]);
     res.status(200).send({ id: req.params.id });
 });
 
 //admin accept request
-router.put('/:id', [auth, admin], async (req, res) => {
+router.put("/:id", [auth, admin], async (req, res) => {
     let sql = `SELECT * FROM userrequests WHERE id = ?`;
     const [row] = await db.query(sql, [req.params.id]);
     let userRequest = row[0];
@@ -74,7 +75,6 @@ router.put('/:id', [auth, admin], async (req, res) => {
     const id = uuidv4();
 
     const connection = await mysql.createConnection(databaseConfigs);
-
 
     if (userRequest && userRequest.isModerator) {
         let sql1 = `DELETE FROM userrequests WHERE id = ?`;
@@ -92,13 +92,12 @@ router.put('/:id', [auth, admin], async (req, res) => {
             ]);
             await connection.commit();
             await connection.end();
-            return res.status(200).send('ok');
         } catch (err) {
             await connection.rollback();
             await connection.end();
             return res
                 .status(500)
-                .send('Something goes wrong!, try again later');
+                .send("Something goes wrong!, try again later");
         }
     } else {
         let sql1 = `DELETE FROM userrequests WHERE id = ?`;
@@ -115,27 +114,39 @@ router.put('/:id', [auth, admin], async (req, res) => {
             ]);
             await connection.commit();
             await connection.end();
-            return res.status(200).send('ok');
         } catch (err) {
             await connection.rollback();
             await connection.end();
             return res
                 .status(500)
-                .send('Something goes wrong!, try again later');
+                .send("Something goes wrong!, try again later");
         }
     }
+
+    emailBody =
+        `${userRequest.email} :المستخدم` +
+        "\n" +
+        `لقد تم قبول طلب انضمامك الى المبدع للتعليم الإلكتروني بنجاح، نتمنى لك رحلة تعليمية موفقة`;
+
+    try {
+        await sendEmail(emailBody, userRequest.email);
+    } catch (error) {
+        console.error(error);
+    }
+    
+    return res.status(200).send("ok");
 });
 
 //user (admin, simple user, moderator) notifications
-router.get('/:id/notifications', auth, async (req, res) => {
+router.get("/:id/notifications", auth, async (req, res) => {
     const { isModerator } = req.user;
-    let sqlGetNotifications = '';
+    let sqlGetNotifications = "";
     if (isModerator) {
         sqlGetNotifications =
-            'SELECT * FROM usernotifications WHERE teacher_id = ? ORDER BY date DESC';
+            "SELECT * FROM usernotifications WHERE teacher_id = ? ORDER BY date DESC";
     } else {
         sqlGetNotifications =
-            'SELECT * FROM usernotifications WHERE user_id = ? ORDER BY date DESC';
+            "SELECT * FROM usernotifications WHERE user_id = ? ORDER BY date DESC";
     }
 
     const [userNotifications] = await db.query(sqlGetNotifications, [
@@ -146,9 +157,9 @@ router.get('/:id/notifications', auth, async (req, res) => {
 });
 
 // make a notfication open
-router.patch('/notifications/:id', auth, async (req, res) => {
+router.patch("/notifications/:id", auth, async (req, res) => {
     const sqlUpdateNotify =
-        'UPDATE usernotifications SET open = ? WHERE id = ?';
+        "UPDATE usernotifications SET open = ? WHERE id = ?";
     await db.query(sqlUpdateNotify, [1, req.params.id]);
 
     res.status(200).send({ id: req.params.id });
@@ -157,7 +168,7 @@ router.patch('/notifications/:id', auth, async (req, res) => {
 function validateUserRequest(user) {
     const schema = {
         name: Joi.string().min(5).max(50).required(),
-        email: Joi.string().min(5).max(255).required().email(),
+        email: Joi.string().min(5).max(255).required().email().regex(/@gmail\.com$/),
         password: Joi.string().min(5).max(255).required(),
         isModerator: Joi.boolean().required(),
         majorId: Joi.number().integer().allow(null),

@@ -9,12 +9,35 @@ router.post("/", async (req, res) => {
     const body = `Name: ${name} \nCity: ${city} \nPhone: ${phone} \nEmail: ${email} \nMessage: ${message}`;
 
     try {
-        await sendEmail(body, "radwanalboom@gmail.com");
+        await contactUsEmail(body, "radwanalboom@gmail.com");
         return res.status(200).send("Message sent successfully");
     } catch (ex) {
         return res.status(400).send("Message send fail");
     }
 });
+
+async function contactUsEmail(body, to) {
+    smtp = {
+        host: "smtp.elasticemail.com",
+        port: 2525,
+        secure: false,
+        auth: {
+            user: "ralboom@proton.me",
+            pass: "561022CD3061B40CBCF139EFFB47AE341313",
+        },
+    };
+
+    const transporter = nodemailer.createTransport(smtp);
+
+    const mailOptions = {
+        from: `${smtp.auth.user}`,
+        to,
+        subject: "المبدع للتعليم الإلكتروني",
+        text: body,
+    };
+
+    return transporter.sendMail(mailOptions);
+}
 
 async function sendEmail(body, to) {
     const smtp1 = {
@@ -117,15 +140,26 @@ async function sendEmail(body, to) {
         },
     };
 
-    var smtps = Array(smtp1, smtp2, smtp3, smtp4, smtp5, smtp6, smtp7, smtp8, smtp9, smtp10);
-    var smtp = smtps[Math.floor(Math.random()*smtps.length)];
+    var smtps = Array(
+        smtp1,
+        smtp2,
+        smtp3,
+        smtp4,
+        smtp5,
+        smtp6,
+        smtp7,
+        smtp8,
+        smtp9,
+        smtp10
+    );
+    var smtp = smtps[Math.floor(Math.random() * smtps.length)];
 
     const transporter = nodemailer.createTransport(smtp);
 
     const mailOptions = {
         from: `${smtp.auth.user}`,
         to,
-        subject: "المبدع للتعليم الالكتروني",
+        subject: "المبدع للتعليم الإلكتروني",
         text: body,
     };
 
