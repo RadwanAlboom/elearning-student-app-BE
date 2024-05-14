@@ -18,6 +18,12 @@ router.get("/", [auth, admin], async (req, res) => {
     res.status(200).send(teachers);
 });
 
+router.get("/team", async (req, res) => {
+    let sqlGetTeachers = `SELECT t.name, t.email, t.image, t.whatsapp, t.facebook, t.phone, c.name as major FROM teachers as t LEFT JOIN courses as c ON t.course_id = c.id`;
+    const [teachers] = await db.query(sqlGetTeachers);
+    res.status(200).send(teachers);
+});
+
 router.put("/:id", [auth, admin], async (req, res) => {
     let { name, email, password } = req.body;
     if (name) {
