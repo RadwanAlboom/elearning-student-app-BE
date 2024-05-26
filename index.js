@@ -279,7 +279,7 @@ io.on("connect", (socket) => {
         io.to(recevierUser.socketId).emit("refreshLessonsPage", {});
     });
 
-    //when disconnect
+    //when disconnectt
     socket.on("RefreshSocketIds", ({ userId }) => {
         userLeave(userId);
         removeUser(userId);
