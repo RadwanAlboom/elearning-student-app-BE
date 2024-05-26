@@ -8,7 +8,7 @@ const { db } = require("../db");
 // get users of a unit
 router.get("/:id", [auth, admin], async (req, res) => {
     let sqlGetUsersUnit =
-        "select * from users where exists (select * from user_chapter where chapter_id = ? and user_id = users.id)";
+        "SELECT u.id, u.name, u.email, uc.payment FROM users as u INNER JOIN user_chapter as uc ON u.id = uc.user_id where chapter_id = ?";
 
     let [users] = await db.query(sqlGetUsersUnit, [req.params.id]);
     res.status(200).send(users);
@@ -39,7 +39,7 @@ router.get("/:id/assigned-users", [auth, admin], async (req, res) => {
     const id = req.params.id;
 
     let sqlGetUsers =
-        "select * from users where lower(email) like ? and exists (select * from user_chapter where chapter_id = ? and user_id = users.id)";
+        "SELECT u.id, u.name, u.email, uc.payment FROM users as u INNER JOIN user_chapter as uc ON lower(u.email) like ? and u.id = uc.user_id where chapter_id = ?";
 
     let [users] = await db.query(sqlGetUsers, [
         "%" + email.toLowerCase() + "%",
@@ -50,13 +50,14 @@ router.get("/:id/assigned-users", [auth, admin], async (req, res) => {
 
 // assign a user to a unit
 router.post("/users", [auth, admin], async (req, res) => {
-    const { userId, unitId } = req.body;
+    const { userId, unitId, paymentAmount } = req.body;
     let sqlAssignUserToUnit =
-        "insert into user_chapter (user_id, chapter_id) values (?, ?)";
-    await db.query(sqlAssignUserToUnit, [userId, unitId]);
+        "insert into user_chapter (user_id, chapter_id, payment) values (?, ?, ?)";
+    await db.query(sqlAssignUserToUnit, [userId, unitId, paymentAmount]);
 
     let sqlGetAddedUser = "select * from users where id = ?";
     const [rows] = await db.query(sqlGetAddedUser, [userId]);
+    rows[0].payment = paymentAmount;
     return res.status(200).send(rows[0]);
 });
 
@@ -68,6 +69,5 @@ router.delete("/users", [auth, admin], async (req, res) => {
     await db.query(sqlUnassignUserFromUnit, [userId, unitId]);
     res.status(200).send({ id: userId });
 });
-
 
 module.exports = router;

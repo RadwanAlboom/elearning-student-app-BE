@@ -8,7 +8,7 @@ const admin = require("../middleware/admin");
 router.get("/", [auth, admin], async (req, res) => {
     let email = req.query.email;
 
-    let sqlGetTeachers = `SELECT t.id, t.name, t.email, t.isModerator, c.name as major, t.isBlocked  FROM teachers as t LEFT JOIN courses as c ON t.course_id = c.id`;
+    let sqlGetTeachers = `SELECT t.id, t.name, t.email, t.phone, t.isModerator, c.name as major, t.isBlocked  FROM teachers as t LEFT JOIN courses as c ON t.course_id = c.id`;
     sqlGetTeachers =
         email && email !== ""
             ? sqlGetTeachers + " WHERE t.email = ?"
@@ -19,7 +19,7 @@ router.get("/", [auth, admin], async (req, res) => {
 });
 
 router.get("/team", async (req, res) => {
-    let sqlGetTeachers = `SELECT t.name, t.email, t.image, t.whatsapp, t.facebook, t.phone, c.name as major FROM teachers as t LEFT JOIN courses as c ON t.course_id = c.id`;
+    let sqlGetTeachers = `SELECT t.name, t.email, t.phone, t.image, t.whatsapp, t.facebook, t.phone, c.name as major FROM teachers as t LEFT JOIN courses as c ON t.course_id = c.id`;
     const [teachers] = await db.query(sqlGetTeachers);
     res.status(200).send(teachers);
 });
@@ -46,7 +46,7 @@ router.put("/:id", [auth, admin], async (req, res) => {
     }
 
     let sqlGetUpdatedTeacher =
-        "SELECT t.id, t.name, t.email, t.isModerator, c.name as major, t.isBlocked  FROM teachers as t LEFT JOIN courses as c ON t.course_id = c.id WHERE t.id = ?";
+        "SELECT t.id, t.name, t.email, t.phone, t.isModerator, c.name as major, t.isBlocked  FROM teachers as t LEFT JOIN courses as c ON t.course_id = c.id WHERE t.id = ?";
     const [teacher] = await db.query(sqlGetUpdatedTeacher, [req.params.id]);
 
     res.status(200).send({
@@ -63,7 +63,7 @@ router.put("/block/:id", [auth, admin], async (req, res) => {
     await db.query(sqlUpdateTeacherBlockStatus, [isBlock, teacherId]);
 
     let sqlGetUpdatedTeacher =
-        "SELECT t.id, t.name, t.email, t.isModerator, c.name as major, t.isBlocked  FROM teachers as t LEFT JOIN courses as c ON t.course_id = c.id WHERE t.id = ?";
+        "SELECT t.id, t.name, t.email, t.phone, t.isModerator, c.name as major, t.isBlocked  FROM teachers as t LEFT JOIN courses as c ON t.course_id = c.id WHERE t.id = ?";
     const [teacher] = await db.query(sqlGetUpdatedTeacher, [teacherId]);
 
     return res.status(200).send({

@@ -47,13 +47,14 @@ router.post("/", async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     req.body.password = await bcrypt.hash(req.body.password, salt);
 
-    let sql4 = `INSERT INTO userrequests (name, email, password, isModerator, majorId) VALUES (?, ?, ?, ?, ?)`;
+    let sql4 = `INSERT INTO userrequests (name, email, password, isModerator, majorId, phone) VALUES (?, ?, ?, ?, ?, ?)`;
     await db.query(sql4, [
         req.body.name,
         req.body.email,
         req.body.password,
         req.body.isModerator,
         req.body.majorId,
+        req.body.phone,
     ]);
 
     res.status(200).send("ok");
@@ -78,7 +79,7 @@ router.put("/:id", [auth, admin], async (req, res) => {
 
     if (userRequest && userRequest.isModerator) {
         let sql1 = `DELETE FROM userrequests WHERE id = ?`;
-        let sql2 = `INSERT INTO teachers (course_id, name, email, password, isModerator, loginId) VALUES (?, ?, ?, ?, ?, ?)`;
+        let sql2 = `INSERT INTO teachers (course_id, name, email, password, isModerator, loginId, phone) VALUES (?, ?, ?, ?, ?, ?, ?)`;
         try {
             await connection.beginTransaction();
             await connection.query(sql1, [req.params.id]);
@@ -89,6 +90,7 @@ router.put("/:id", [auth, admin], async (req, res) => {
                 userRequest.password,
                 userRequest.isModerator,
                 id,
+                userRequest.phone,
             ]);
             await connection.commit();
             await connection.end();
@@ -101,7 +103,7 @@ router.put("/:id", [auth, admin], async (req, res) => {
         }
     } else {
         let sql1 = `DELETE FROM userrequests WHERE id = ?`;
-        let sql2 = `INSERT INTO users (name, email, password, isModerator, loginId) VALUES (?, ?, ?, ?, ?)`;
+        let sql2 = `INSERT INTO users (name, email, password, isModerator, loginId, phone) VALUES (?, ?, ?, ?, ?, ?)`;
         try {
             await connection.beginTransaction();
             await connection.query(sql1, [req.params.id]);
@@ -111,6 +113,7 @@ router.put("/:id", [auth, admin], async (req, res) => {
                 userRequest.password,
                 userRequest.isModerator,
                 id,
+                userRequest.phone,
             ]);
             await connection.commit();
             await connection.end();
@@ -133,7 +136,7 @@ router.put("/:id", [auth, admin], async (req, res) => {
     } catch (error) {
         console.error(error);
     }
-    
+
     return res.status(200).send("ok");
 });
 
@@ -168,10 +171,20 @@ router.patch("/notifications/:id", auth, async (req, res) => {
 function validateUserRequest(user) {
     const schema = {
         name: Joi.string().min(5).max(50).required(),
-        email: Joi.string().min(5).max(255).required().email().regex(/@gmail\.com$/),
+        email: Joi.string()
+            .min(5)
+            .max(255)
+            .required()
+            .email()
+            .regex(/@gmail\.com$/),
         password: Joi.string().min(5).max(255).required(),
         isModerator: Joi.boolean().required(),
         majorId: Joi.number().integer().allow(null),
+        phone: Joi.string()
+            .required()
+            .regex(/^[0-9]+$/)
+            .min(10)
+            .max(15),
     };
 
     return Joi.validate(user, schema);

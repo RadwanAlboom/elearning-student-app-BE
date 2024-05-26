@@ -258,17 +258,17 @@ io.on("connect", (socket) => {
 
     socket.on("unassignStudentFromUnit", ({ receiver, unitId }) => {
         const { id } = receiver;
+        unassignStudentFromUnitNotification(id, unitId);
         const recevierUser = getUser(id);
         if (!recevierUser) return;
-        unassignStudentFromUnitNotification(id, unitId);
         io.to(recevierUser.socketId).emit("refreshStudentUnits", {});
     });
 
     socket.on("assignStudentToUnit", ({ receiver, unitId }) => {
         const { id } = receiver;
+        assignStudentToUnitNotification(id, unitId);
         const recevierUser = getUser(id);
         if (!recevierUser) return;
-        assignStudentToUnitNotification(id, unitId);
         io.to(recevierUser.socketId).emit("refreshStudentUnits", {});
     });
 

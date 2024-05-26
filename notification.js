@@ -34,7 +34,7 @@ const unassignStudentFromUnitNotification = async (userId, unitId) => {
     await db.query(unassignStudentFromUnitNotification, [
         userId,
         "اشعار ازالة وحدة مساق",
-        `${unit[0].name} :لقد تم ازالتك من هذه الوحدة`,
+        `(${unit[0].name}) لقد تم ازالتك من هذه الوحدة`,
         "unit",
     ]);
 };
@@ -48,7 +48,7 @@ const assignStudentToUnitNotification = async (userId, unitId) => {
     await db.query(assignStudentToUnitNotification, [
         userId,
         "اشعار اضافة وحدة مساق",
-        `${unit[0].name} :لقد تم اضافتك الى هذه الوحدة`,
+        `(${unit[0].name}) لقد تم اضافتك الى هذه الوحدة`,
         "unit",
     ]);
 };
