@@ -1,45 +1,49 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const bcrypt = require('bcryptjs');
-const {db} = require('../db');
-const auth = require('../middleware/auth');
-const admin = require('../middleware/admin');
+const bcrypt = require("bcryptjs");
+const { db } = require("../db");
+const auth = require("../middleware/auth");
+const admin = require("../middleware/admin");
 
-router.get('/', [auth, admin], async (req, res) => {
+router.get("/", [auth, admin], async (req, res) => {
     let email = req.query.email.toLowerCase();
     let sqlGetUsers = `SELECT id, name, email, phone, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users WHERE isAdmin IS NULL`;
-    sqlGetUsers = email && email !== '' ? sqlGetUsers + ' and lower(email) = ?' : sqlGetUsers;
+    sqlGetUsers =
+        email && email !== ""
+            ? sqlGetUsers + " and lower(email) = ?"
+            : sqlGetUsers;
 
     const [users] = await db.query(sqlGetUsers, [email]);
     res.status(200).send(users);
 });
 
-router.put('/:id', [auth, admin], async (req, res) => {
+router.put("/:id", [auth, admin], async (req, res) => {
     let { name, email, password, clearFingerprint } = req.body;
     if (name) {
-        let sqlUpdateStudentName = 'UPDATE users SET name = ? WHERE id = ?';
+        let sqlUpdateStudentName = "UPDATE users SET name = ? WHERE id = ?";
         await db.query(sqlUpdateStudentName, [name, req.params.id]);
     }
 
     if (email) {
-        let sqlUpdateStudentName = 'UPDATE users SET email = ? WHERE id = ?';
+        let sqlUpdateStudentName = "UPDATE users SET email = ? WHERE id = ?";
         await db.query(sqlUpdateStudentName, [email, req.params.id]);
     }
 
     if (password) {
-        let sqlUpdateStudentName = 'UPDATE users SET password = ? WHERE id = ?';
+        let sqlUpdateStudentName = "UPDATE users SET password = ? WHERE id = ?";
         const salt = await bcrypt.genSalt(10);
         password = await bcrypt.hash(password, salt);
         await db.query(sqlUpdateStudentName, [password, req.params.id]);
     }
 
     if (clearFingerprint) {
-        let sqlUpdateStudentFingerprint = 'UPDATE users SET fingerprint = ?, fingerprint_count = ? WHERE id = ?';
-        await db.query(sqlUpdateStudentFingerprint, ['', 0, req.params.id]);
+        let sqlUpdateStudentFingerprint =
+            "UPDATE users SET fingerprint = ?, fingerprint_count = ? WHERE id = ?";
+        await db.query(sqlUpdateStudentFingerprint, ["", 0, req.params.id]);
     }
 
     let sqlGetUpdatedStudent =
-        'SELECT id, name, email, phone, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users WHERE id = ?';
+        "SELECT id, name, email, phone, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users WHERE id = ?";
     const [student] = await db.query(sqlGetUpdatedStudent, [req.params.id]);
 
     res.status(200).send({
@@ -48,14 +52,15 @@ router.put('/:id', [auth, admin], async (req, res) => {
     });
 });
 
-router.put('/block/:id', [auth, admin], async (req, res) => {
-    const {isBlock} = req.body;
-    const {id: userId} = req.params;
-    let sqlUpdateUserBlockStatus = 'update users set isBlocked = ? where id = ?';
+router.put("/block/:id", [auth, admin], async (req, res) => {
+    const { isBlock } = req.body;
+    const { id: userId } = req.params;
+    let sqlUpdateUserBlockStatus =
+        "update users set isBlocked = ? where id = ?";
     await db.query(sqlUpdateUserBlockStatus, [isBlock, userId]);
-    
+
     let sqlGetUpdatedStudent =
-        'SELECT id, name, email, phone, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users WHERE id = ?';
+        "SELECT id, name, email, phone, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users WHERE id = ?";
     const [student] = await db.query(sqlGetUpdatedStudent, [userId]);
 
     return res.status(200).send({
@@ -64,10 +69,32 @@ router.put('/block/:id', [auth, admin], async (req, res) => {
     });
 });
 
-router.delete('/:id', [auth, admin], async (req, res) => {
-    let sqlDeleteUser = 'DELETE FROM users WHERE id = ? ';
+router.delete("/:id", [auth, admin], async (req, res) => {
+    let sqlDeleteUser = "DELETE FROM users WHERE id = ? ";
     await db.query(sqlDeleteUser, [req.params.id]);
     return res.status(200).send({ id: req.params.id });
+});
+
+router.get("/:id/payment-actions", [auth, admin], async (req, res) => {
+    const { id: userId } = req.params;
+ 
+    let sqlGetPaymentActions =
+        "SELECT uc.chapter_id as chapterId, uc.user_id as userId, uc.payment as payment, c.name as chapter, cc.name as classcourse, t.name as teacher, co.name as course FROM user_chapter uc inner join chapters c on c.id = uc.chapter_id and uc.user_id = ? " +
+        "inner join classcourses cc on cc.id = c.classcourse_id " +
+        "inner join teachers t on t.id = cc.teacher_id " +
+        "inner join courses co on co.id = cc.course_id";
+    const [paymentActions] = await db.query(sqlGetPaymentActions, [userId]);
+    
+    return res.status(200).send(paymentActions);
+});
+
+router.put("/:userId/chapters/:chapterId/payment-actions", [auth, admin], async (req, res) => {
+    const { userId, chapterId } = req.params;
+    const { newPaymentAmount } = req.body;
+
+    const updatePaymentAmountSql = "update user_chapter set payment = ? where user_id = ? and chapter_id = ?";
+    await db.query(updatePaymentAmountSql, [newPaymentAmount, userId, chapterId]);
+    return res.status(200).send({ chapterId, userId, newPaymentAmount });
 });
 
 module.exports = router;
