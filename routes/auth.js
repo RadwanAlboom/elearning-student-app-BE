@@ -203,6 +203,8 @@ router.post("/verification", async (req, res) => {
             } else {
                 fingerprintCount++;
                 fingerprints = fingerprints + fingerprint + ",";
+                let sqlUpdateDeviceInfo = `INSERT INTO user_device_info (user_id, device_info) VALUES (?, ?)`;
+                await db.query(sqlUpdateDeviceInfo, [user.id, JSON.stringify(req.body.deviceInfo)]);
             }
         }
 
@@ -217,9 +219,6 @@ router.post("/verification", async (req, res) => {
             ++user.login_count,
             user.id,
         ]);
-
-        let sqlUpdateDeviceInfo = `INSERT INTO user_device_info (user_id, device_info) VALUES (?, ?)`;
-        await db.query(sqlUpdateDeviceInfo, [user.id, JSON.stringify(req.body.deviceInfo)]);
 
         const token = userGenerateAuthToken(user);
         return res.send({
