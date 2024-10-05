@@ -83,6 +83,9 @@ router.post("/", async (req, res) => {
             let sql2 = `UPDATE users SET loginId = ? WHERE id = ?`;
             await db.query(sql2, [id, user.id]);
 
+            let sqlUpdateDeviceInfo = `INSERT INTO user_device_info (user_id, device_info) VALUES (?, ?)`;
+            await db.query(sqlUpdateDeviceInfo, [user.id, JSON.stringify(req.body.deviceInfo)]);
+
             const token = userGenerateAuthToken(user);
             return res.send({
                 jwt: token,
@@ -215,6 +218,9 @@ router.post("/verification", async (req, res) => {
             user.id,
         ]);
 
+        let sqlUpdateDeviceInfo = `INSERT INTO user_device_info (user_id, device_info) VALUES (?, ?)`;
+        await db.query(sqlUpdateDeviceInfo, [user.id, JSON.stringify(req.body.deviceInfo)]);
+
         const token = userGenerateAuthToken(user);
         return res.send({
             jwt: token,
@@ -233,6 +239,7 @@ function validate(req) {
         isModerator: Joi.boolean().required(),
         majorId: Joi.number().integer().allow(null),
         fingerprint: Joi.number().integer().required(),
+        deviceInfo: Joi.object().required()
     };
 
     return Joi.validate(req, schema);
@@ -246,6 +253,7 @@ function validateVerification(req) {
         majorId: Joi.number().integer().allow(null),
         code: Joi.string().min(10).max(255).required(),
         fingerprint: Joi.number().integer().required(),
+        deviceInfo: Joi.object().required()
     };
 
     return Joi.validate(req, schema);

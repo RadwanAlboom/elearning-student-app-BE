@@ -37,9 +37,12 @@ router.put("/:id", [auth, admin], async (req, res) => {
     }
 
     if (clearFingerprint) {
-        let sqlUpdateStudentFingerprint =
+        let sqlClearStudentFingerprint =
             "UPDATE users SET fingerprint = ?, fingerprint_count = ? WHERE id = ?";
-        await db.query(sqlUpdateStudentFingerprint, ["", 0, req.params.id]);
+        await db.query(sqlClearStudentFingerprint, ["", 0, req.params.id]);
+
+        let sqlClearDeviceInfo = "DELETE FROM user_device_info WHERE user_id = ?";
+        await db.query(sqlClearDeviceInfo, [req.params.id]);
     }
 
     let sqlGetUpdatedStudent =
@@ -86,6 +89,15 @@ router.get("/:id/payment-actions", [auth, admin], async (req, res) => {
     const [paymentActions] = await db.query(sqlGetPaymentActions, [userId]);
     
     return res.status(200).send(paymentActions);
+});
+
+router.get("/:id/device-info", [auth, admin], async (req, res) => {
+    const { id: userId } = req.params;
+ 
+    let sqlGetDeviceInfo = "SELECT * from user_device_info where user_id = ?";
+    const [deviceInfo] = await db.query(sqlGetDeviceInfo, [userId]);
+    
+    return res.status(200).send(deviceInfo);
 });
 
 router.put("/:userId/chapters/:chapterId/payment-actions", [auth, admin], async (req, res) => {
