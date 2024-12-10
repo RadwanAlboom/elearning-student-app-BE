@@ -6,15 +6,45 @@ const auth = require("../middleware/auth");
 const admin = require("../middleware/admin");
 
 router.get("/", [auth, admin], async (req, res) => {
-    let email = req.query.email.toLowerCase();
-    let sqlGetUsers = `SELECT id, name, email, phone, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users WHERE isAdmin IS NULL`;
-    sqlGetUsers =
-        email && email !== ""
-            ? sqlGetUsers + " and lower(email) = ?"
-            : sqlGetUsers;
+    const page = parseInt(req.query.page) || 0; // Default to page 0
+    const limit = parseInt(req.query.limit) || 10; // Default to limit 10
+    
+    // Calculate the offset
+    const offset = page * limit;
 
-    const [users] = await db.query(sqlGetUsers, [email]);
-    res.status(200).send(users);
+    // Query to get paginated data and total count
+    let countQuery = 'SELECT COUNT(*) AS totalUsers FROM users';
+
+    let queryParams = [];
+    
+    let sqlGetUsers = `SELECT id, name, email, phone, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users WHERE isAdmin IS NULL`;
+    
+    const email = req.query.email.toLowerCase();
+    if (email && email !== "") {
+        sqlGetUsers += " AND LOWER(email) = ?";
+        countQuery += " WHERE LOWER(email) = ?"
+        queryParams.push(email);
+    }
+    
+    const [result] = await db.query(countQuery, queryParams);
+
+    sqlGetUsers += " LIMIT ? OFFSET ?";
+    queryParams.push(limit);
+    queryParams.push(offset);
+
+    const totalUsers = result[0].totalUsers;
+    const totalPages = Math.ceil(totalUsers / limit);
+    const [users] = await db.query(sqlGetUsers, queryParams);
+
+    res.json({
+        data: users,
+        pagination: {
+            totalUsers,
+            totalPages,
+            page,
+            limit
+        }
+    });
 });
 
 router.put("/:id", [auth, admin], async (req, res) => {

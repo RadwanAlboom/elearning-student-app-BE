@@ -11,13 +11,45 @@ const mysql = require("mysql2/promise");
 
 // Get all user requests
 router.get("/", [auth, admin], async (req, res) => {
+    const page = parseInt(req.query.page) || 0; // Default to page 0
+    const limit = parseInt(req.query.limit) || 10; // Default to limit 10
+    
+    // Calculate the offset
+    const offset = page * limit;
+
+    // Query to get paginated data and total count
+    let countQuery = 'SELECT COUNT(*) AS totalUserRequests FROM userrequests';
+
+    let queryParams = [];
+
+    let sqlGetUserRequests = "SELECT * FROM userrequests";
+
     let email = req.query.email.toLowerCase();
+    if (email && email !== "") {
+        sqlGetUserRequests += " WHERE LOWER(email) = ?";
+        countQuery += " WHERE LOWER(email) = ?"
+        queryParams.push(email);
+    }
 
-    let sql = "SELECT * FROM userrequests";
-    sql = email && email !== "" ? sql + " where lower(email) = ?" : sql;
+    const [result] = await db.query(countQuery, queryParams);
 
-    const [rows] = await db.query(sql, [email]);
-    res.status(200).send(rows);
+    sqlGetUserRequests += " LIMIT ? OFFSET ?";
+    queryParams.push(limit);
+    queryParams.push(offset);
+
+    const totalUserRequests = result[0].totalUserRequests;
+    const totalPages = Math.ceil(totalUserRequests / limit);
+    const [userRequests] = await db.query(sqlGetUserRequests, queryParams);
+    
+    res.json({
+        data: userRequests,
+        pagination: {
+            totalUserRequests,
+            totalPages,
+            page,
+            limit
+        }
+    });
 });
 
 //user sign up and wait for the permetion of the admin
