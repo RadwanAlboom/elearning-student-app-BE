@@ -2,11 +2,23 @@ const express = require("express");
 const router = express.Router();
 const auth = require("../middleware/auth");
 const admin = require("../middleware/admin");
+const moderatorAdmin = require("../middleware/moderatorAdmin");
 
 const { db } = require("../db");
 
 // get users of a unit
-router.get("/:id", [auth, admin], async (req, res) => {
+router.get("/:id", [auth, moderatorAdmin], async (req, res) => {
+    const unitId = parseInt(req.params.id); 
+    const { id: teacherId, isModerator } = req.user;
+    if (isModerator) {
+        const sqlGetUnitsOfTeacher = "SELECT c.id FROM chapters c JOIN classcourses cc ON c.classcourse_id = cc.id WHERE cc.teacher_id = ?";
+        const [units] = await db.query(sqlGetUnitsOfTeacher, [teacherId]);
+        if (!units.some(unit => unit.id === unitId)) {
+            return res.status(403).send('Access denied.');
+        }
+    }
+
+
     const page = parseInt(req.query.page) || 0; // Default to page 0
     const limit = parseInt(req.query.limit) || 10; // Default to limit 10
     
@@ -15,7 +27,7 @@ router.get("/:id", [auth, admin], async (req, res) => {
 
     // Query to get paginated data and total count
     let countQuery = 'SELECT COUNT(*) AS totalUsersUnit FROM user_chapter where chapter_id = ?';
-    const [result] = await db.query(countQuery, [req.params.id]);
+    const [result] = await db.query(countQuery, [unitId]);
 
     const totalUsersUnit = result[0].totalUsersUnit;
     const totalPages = Math.ceil(totalUsersUnit / limit);
@@ -23,7 +35,7 @@ router.get("/:id", [auth, admin], async (req, res) => {
     let sqlGetUsersUnit =
         "SELECT u.id, u.name, u.email, uc.payment FROM users as u INNER JOIN user_chapter as uc ON u.id = uc.user_id where chapter_id = ? LIMIT ? OFFSET ?";
 
-    let [usersUnit] = await db.query(sqlGetUsersUnit, [req.params.id, limit, offset]);
+    let [usersUnit] = await db.query(sqlGetUsersUnit, [unitId, limit, offset]);
 
     res.json({
         data: usersUnit,
@@ -37,7 +49,7 @@ router.get("/:id", [auth, admin], async (req, res) => {
 });
 
 // get all users except users assigned to a unit for serach filter in users unit page
-router.get("/:id/users", [auth, admin], async (req, res) => {
+router.get("/:id/users", [auth, moderatorAdmin], async (req, res) => {
     const email = req.query.email;
     const id = req.params.id;
 
@@ -59,7 +71,7 @@ router.get("/:id/users", [auth, admin], async (req, res) => {
 });
 
 // get all users  assigned to a unit for serach filter table in users unit page
-router.get("/:id/assigned-users", [auth, admin], async (req, res) => {
+router.get("/:id/assigned-users", [auth, moderatorAdmin], async (req, res) => {
     const email = req.query.email;
     const id = req.params.id;
 
@@ -93,8 +105,18 @@ router.get("/:id/assigned-users", [auth, admin], async (req, res) => {
 });
 
 // assign a user to a unit
-router.post("/users", [auth, admin], async (req, res) => {
+router.post("/users", [auth, moderatorAdmin], async (req, res) => {
     const { userId, unitId, paymentAmount } = req.body;
+    const { id: teacherId, isModerator } = req.user;
+    if (isModerator) {
+        const sqlGetUnitsOfTeacher = "SELECT c.id FROM chapters c JOIN classcourses cc ON c.classcourse_id = cc.id WHERE cc.teacher_id = ?";
+        const [units] = await db.query(sqlGetUnitsOfTeacher, [teacherId]);
+        if (!units.some(unit => unit.id === unitId)) {
+            return res.status(403).send('Access denied.');
+        }
+    }
+
+
     let sqlAssignUserToUnit =
         "insert into user_chapter (user_id, chapter_id, payment) values (?, ?, ?)";
     await db.query(sqlAssignUserToUnit, [userId, unitId, paymentAmount]);

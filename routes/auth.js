@@ -14,7 +14,6 @@ router.post("/", async (req, res) => {
     const { error } = validate(req.body);
     if (error) return res.status(400).send(error.details[0].message);
 
-    let emailBody = "";
     if (req.body.isModerator) {
         let sql = `SELECT * FROM teachers WHERE lower(email) = ?`;
         const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
@@ -46,13 +45,17 @@ router.post("/", async (req, res) => {
                 .send("تعذر الدخول، لقد تم حظرك من قبل المسؤول");
         }
 
-        const verificationCode = uuidv4();
-        let updateVerficationCode = `UPDATE teachers SET verificationCode = ? WHERE id = ?`;
-        await db.query(updateVerficationCode, [verificationCode, teacher.id]);
-        emailBody =
-            `${req.body.email} :المستخدم` +
-            "\n" +
-            `${verificationCode} :رمز التحقق`;
+        const id = uuidv4();
+        teacher.loginId = id;
+
+        let sql2 = `UPDATE teachers SET loginId = ? WHERE id = ?`;
+        await db.query(sql2, [id, teacher.id]);
+
+        const token = teacherGenerateAuthToken(teacher);
+        return res.send({
+            jwt: token,
+        });
+
     } else {
         let sql = `SELECT * FROM users WHERE lower(email) = ?`;
         const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
@@ -110,16 +113,16 @@ router.post("/", async (req, res) => {
         const verificationCode = uuidv4();
         let updateVerficationCode = `UPDATE users SET verificationCode = ? WHERE id = ?`;
         await db.query(updateVerficationCode, [verificationCode, user.id]);
-        emailBody =
+        const emailBody =
             `${req.body.email} :المستخدم` +
             "\n" +
             `${verificationCode} :رمز التحقق`;
-    }
 
-    try {
-        await sendEmail(emailBody, req.body.email);
-    } catch (error) {
-        console.error(error);
+        try {
+            await sendEmail(emailBody, req.body.email);
+        } catch (error) {
+            console.error(error);
+        }
     }
 
     return res.status(200).send("تم تحديد هوية المستخدم بنجاح");
@@ -129,102 +132,62 @@ router.post("/verification", async (req, res) => {
     const { error } = validateVerification(req.body);
     if (error) return res.status(400).send(error.details[0].message);
 
-    if (req.body.isModerator) {
-        let sql = `SELECT * FROM teachers WHERE lower(email) = ?`;
-        const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
+    let sql = `SELECT * FROM users WHERE lower(email) = ?`;
+    const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
 
-        if (!rows.length)
-            return res
-                .status(400)
-                .send("البريد الإلكتروني او كلمة السر او التخصص غير صحيح");
+    if (!rows.length)
+        return res.status(400).send("البريد الإلكتروني او كلمة السر غير صحيحة");
 
-        let teacher = rows[0];
+    let user = rows[0];
 
-        const validPassword = await bcrypt.compare(
-            req.body.password,
-            teacher.password
-        );
-        if (!validPassword)
-            return res
-                .status(400)
-                .send("البريد الإلكتروني او كلمة السر او التخصص غير صحيح");
+    const validPassword = await bcrypt.compare(
+        req.body.password,
+        user.password
+    );
 
-        if (teacher.course_id !== req.body.majorId)
-            return res
-                .status(400)
-                .send("البريد الإلكتروني او كلمة السر او التخصص غير صحيح");
-
-        if (teacher.verificationCode !== req.body.code) {
-            return res.status(400).send("رقم التحقق غير صحيح");
-        }
-
-        const id = uuidv4();
-        teacher.loginId = id;
-
-        let sql2 = `UPDATE teachers SET loginId = ? WHERE id = ?`;
-        await db.query(sql2, [id, teacher.id]);
-
-        const token = teacherGenerateAuthToken(teacher);
-        return res.send({
-            jwt: token,
-        });
-    } else {
-        let sql = `SELECT * FROM users WHERE lower(email) = ?`;
-        const [rows] = await db.query(sql, [req.body.email.toLowerCase()]);
-
-        if (!rows.length)
-            return res.status(400).send("البريد الإلكتروني او كلمة السر غير صحيحة");
-
-        let user = rows[0];
-
-        const validPassword = await bcrypt.compare(
-            req.body.password,
-            user.password
-        );
-        if (!validPassword) {
-            return res.status(400).send("البريد الإلكتروني او كلمة السر غير صحيحة");
-        }
-
-        if (user.verificationCode !== req.body.code) {
-            return res.status(400).send("رقم التحقق غير صحيح");
-        }
-
-        const fingerprint = req.body.fingerprint;
-        const maxFingerprintCount = user.max_fingerprint_count;
-        let fingerprintCount = user.fingerprint_count;
-        let fingerprints = user.fingerprint === null ? "" : user.fingerprint;
-        if (!user.isAdmin && !fingerprints.includes(fingerprint)) {
-            if (fingerprintCount + 1 > maxFingerprintCount) {
-                return res
-                    .status(400)
-                    .send(
-                        "تعذر الدخول، لقد تجاوزت العدد المسموح به للاجهزة المرتبطة"
-                    );
-            } else {
-                fingerprintCount++;
-                fingerprints = fingerprints + fingerprint + ",";
-                let sqlUpdateDeviceInfo = `INSERT INTO user_device_info (user_id, device_info) VALUES (?, ?)`;
-                await db.query(sqlUpdateDeviceInfo, [user.id, JSON.stringify(req.body.deviceInfo)]);
-            }
-        }
-
-        const id = uuidv4();
-        user.loginId = id;
-
-        let sql2 = `UPDATE users SET loginId = ?, fingerprint = ?, fingerprint_count = ?, login_count = ? WHERE id = ?`;
-        await db.query(sql2, [
-            id,
-            fingerprints,
-            fingerprintCount,
-            ++user.login_count,
-            user.id,
-        ]);
-
-        const token = userGenerateAuthToken(user);
-        return res.send({
-            jwt: token,
-        });
+    if (!validPassword) {
+        return res.status(400).send("البريد الإلكتروني او كلمة السر غير صحيحة");
     }
+
+    if (user.verificationCode !== req.body.code) {
+        return res.status(400).send("رقم التحقق غير صحيح");
+    }
+
+    const fingerprint = req.body.fingerprint;
+    const maxFingerprintCount = user.max_fingerprint_count;
+    let fingerprintCount = user.fingerprint_count;
+    let fingerprints = user.fingerprint === null ? "" : user.fingerprint;
+    if (!user.isAdmin && !fingerprints.includes(fingerprint)) {
+        if (fingerprintCount + 1 > maxFingerprintCount) {
+            return res
+                .status(400)
+                .send(
+                    "تعذر الدخول، لقد تجاوزت العدد المسموح به للاجهزة المرتبطة"
+                );
+        } else {
+            fingerprintCount++;
+            fingerprints = fingerprints + fingerprint + ",";
+            let sqlUpdateDeviceInfo = `INSERT INTO user_device_info (user_id, device_info) VALUES (?, ?)`;
+            await db.query(sqlUpdateDeviceInfo, [user.id, JSON.stringify(req.body.deviceInfo)]);
+        }
+    }
+
+    const id = uuidv4();
+    user.loginId = id;
+
+    let sql2 = `UPDATE users SET loginId = ?, fingerprint = ?, fingerprint_count = ?, login_count = ? WHERE id = ?`;
+    await db.query(sql2, [
+        id,
+        fingerprints,
+        fingerprintCount,
+        ++user.login_count,
+        user.id,
+    ]);
+
+    const token = userGenerateAuthToken(user);
+    return res.send({
+        jwt: token,
+    });
 });
 
 router.post("/me", [auth], (req, res) => {

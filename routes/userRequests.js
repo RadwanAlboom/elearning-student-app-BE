@@ -6,11 +6,12 @@ const { v4: uuidv4 } = require("uuid");
 const router = express.Router();
 const auth = require("../middleware/auth");
 const admin = require("../middleware/admin");
+const moderatorAdmin = require("../middleware/moderatorAdmin");
 const { sendEmail } = require("./email");
 const mysql = require("mysql2/promise");
 
 // Get all user requests
-router.get("/", [auth, admin], async (req, res) => {
+router.get("/", [auth, moderatorAdmin], async (req, res) => {
     const page = parseInt(req.query.page) || 0; // Default to page 0
     const limit = parseInt(req.query.limit) || 10; // Default to limit 10
     
@@ -57,24 +58,27 @@ router.post("/", async (req, res) => {
     const { error } = validateUserRequest(req.body);
     if (error) return res.status(400).send(error.details[0].message);
 
+    const name = req.body.name;
+    const phone = req.body.phone;
+
     const lowerCaseEmail = req.body.email.toLowerCase();
-    let sql = `SELECT * FROM userrequests WHERE lower(email) = ?`;
-    const [rows] = await db.query(sql, [lowerCaseEmail]);
+    let sql = `SELECT * FROM userrequests WHERE lower(email) = ? OR name = ? OR phone = ?`;
+    const [rows] = await db.query(sql, [lowerCaseEmail, name, phone]);
 
     if (rows.length > 0)
-        return res.status(400).send("User already registered.");
+        return res.status(400).send("!!!المستخدم مسجل بالفعل");
 
-    let sql2 = `SELECT * FROM teachers WHERE lower(email) = ?`;
-    const [rows2] = await db.query(sql2, [lowerCaseEmail]);
+    let sql2 = `SELECT * FROM teachers WHERE lower(email) = ? OR name = ? OR phone = ?`;
+    const [rows2] = await db.query(sql2, [lowerCaseEmail, name, phone]);
 
     if (rows2.length > 0)
-        return res.status(400).send("User already registered.");
+        return res.status(400).send("!!!المستخدم مسجل بالفعل");
 
-    let sql3 = `SELECT * FROM users WHERE lower(email) = ?`;
-    const [rows3] = await db.query(sql3, [lowerCaseEmail]);
+    let sql3 = `SELECT * FROM users WHERE lower(email) = ? OR name = ? OR phone = ?`;
+    const [rows3] = await db.query(sql3, [lowerCaseEmail, name, phone]);
 
     if (rows3.length > 0)
-        return res.status(400).send("User already registered.");
+        return res.status(400).send("!!!المستخدم مسجل بالفعل");
 
     const salt = await bcrypt.genSalt(10);
     req.body.password = await bcrypt.hash(req.body.password, salt);
@@ -100,7 +104,7 @@ router.delete("/:id", [auth, admin], async (req, res) => {
 });
 
 //admin accept request
-router.put("/:id", [auth, admin], async (req, res) => {
+router.put("/:id", [auth, moderatorAdmin], async (req, res) => {
     let sql = `SELECT * FROM userrequests WHERE id = ?`;
     const [row] = await db.query(sql, [req.params.id]);
     let userRequest = row[0];
