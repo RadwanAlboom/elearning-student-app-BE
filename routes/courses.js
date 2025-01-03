@@ -396,17 +396,19 @@ router.get("/exams", auth, async (req, res) => {
 
 //admin or moderator add a new lesson to a specific chapter
 router.post("/lessons/:id", [auth, moderatorAdmin], async (req, res, next) => {
-    let sql = `INSERT INTO lessons (chapter_id, name, link) VALUES (?, ?, ?)`;
+    let sql = `INSERT INTO lessons (chapter_id, name, link, type) VALUES (?, ?, ?, ?)`;
     let newLesson = await db.query(sql, [
         req.params.id,
         req.body.name,
         req.body.link,
+        req.body.type,
     ]);
 
     let lesson = {
         id: newLesson[0].insertId,
         name: req.body.name,
         link: req.body.link,
+        type: req.body.type,
         chapter_id: req.params.id,
     };
     res.status(200).send(lesson);
@@ -414,7 +416,7 @@ router.post("/lessons/:id", [auth, moderatorAdmin], async (req, res, next) => {
 
 //admin or moderator update a  lesson of a specific chapter
 router.put("/lessons/:id", [auth, moderatorAdmin], async (req, res, next) => {
-    let { name, link } = req.body;
+    let { name, link, type} = req.body;
     let sql1 = `SELECT * FROM lessons WHERE id = ?`;
     const [row] = await db.query(sql1, [req.params.id]);
     const oldLesson = row[0];
@@ -430,6 +432,13 @@ router.put("/lessons/:id", [auth, moderatorAdmin], async (req, res, next) => {
         let sql = `UPDATE lessons SET link = ? WHERE id = ?`;
         await db.query(sql, [link, req.params.id]);
     }
+
+    if (type !== "") {
+        oldLesson.type = type;
+        let sql = `UPDATE lessons SET type = ? WHERE id = ?`;
+        await db.query(sql, [type, req.params.id]);
+    }
+
     res.status(200).send({ id: req.params.id, newLesson: oldLesson });
 });
 
