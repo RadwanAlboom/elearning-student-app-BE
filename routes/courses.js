@@ -103,9 +103,10 @@ router.get("/majors/:id", [auth, admin], async (req, res) => {
 
 //get all teachers
 
-router.get("/teachers", auth, async (req, res) => {
-    sqlGetTeachers = "SELECT * FROM teachers";
-    const [teachers] = await db.query(sqlGetTeachers);
+router.get("/:courseId/teachers", auth, async (req, res) => {
+    const { courseId } = req.params;
+    const sqlGetTeachers = "SELECT * FROM teachers where course_id = ?";
+    const [teachers] = await db.query(sqlGetTeachers, [courseId]);
     res.status(200).send(teachers);
 });
 
@@ -367,8 +368,8 @@ router.get("/lessons", auth, async (req, res) => {
         }
     }
 
-    let sqlGetLessons = "SELECT * FROM lessons where chapter_id = ?";
-    const [lessons] = await db.query(sqlGetLessons, [unitId]);
+    let sqlGetLessons = "SELECT * FROM lessons LEFT JOIN user_lesson ON lessons.id = user_lesson.lesson_id AND user_lesson.user_id = ? where lessons.chapter_id = ? order by lessons.order asc";
+    const [lessons] = await db.query(sqlGetLessons, [userId, unitId]);
     return res.status(200).send(lessons);
 });
 
@@ -396,16 +397,20 @@ router.get("/exams", auth, async (req, res) => {
 
 //admin or moderator add a new lesson to a specific chapter
 router.post("/lessons/:id", [auth, moderatorAdmin], async (req, res, next) => {
-    let sql = `INSERT INTO lessons (chapter_id, name, link, type) VALUES (?, ?, ?, ?)`;
-    let newLesson = await db.query(sql, [
+    const sql = `INSERT INTO lessons (chapter_id, name, link, type) VALUES (?, ?, ?, ?)`;
+    const newLesson = await db.query(sql, [
         req.params.id,
         req.body.name,
         req.body.link,
         req.body.type,
     ]);
 
-    let lesson = {
-        id: newLesson[0].insertId,
+    const newLessonId = newLesson[0].insertId;
+    const setLessonOrderSql = "update lessons set `order` = ? where id = ?";
+    await db.query(setLessonOrderSql, [newLessonId, newLessonId]);
+
+    const lesson = {
+        id: newLessonId,
         name: req.body.name,
         link: req.body.link,
         type: req.body.type,
@@ -441,6 +446,36 @@ router.put("/lessons/:id", [auth, moderatorAdmin], async (req, res, next) => {
 
     res.status(200).send({ id: req.params.id, newLesson: oldLesson });
 });
+
+router.post("/lessons/:lessonId/update-status", [auth], async (req, res, next) => {
+    const { lessonId } = req.params;
+    const { id: userId } = req.user;
+    const { isCompleted } = req.body; 
+
+    const updateStatusSql = "INSERT INTO user_lesson (user_id, lesson_id, is_completed) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE is_completed = VALUES(is_completed)";
+    await db.query(updateStatusSql, [userId, lessonId, isCompleted]);
+    res.status(200).send("ok"); 
+});
+
+router.patch("/lessons/update-order", [auth, moderatorAdmin], async (req, res, next) => {
+    const updatedLessons = req.body;
+
+    let caseStatement = '';
+    updatedLessons.forEach((lesson, index) => {
+        caseStatement += `WHEN id = ${lesson.id} THEN ${lesson.order} `;
+    });
+
+    const updateLessonsOrderSql = `
+        UPDATE lessons 
+        SET \`order\` = CASE ${caseStatement} END
+        WHERE id IN (${updatedLessons.map(lesson => lesson.id).join(', ')});
+    `;
+
+    await db.query(updateLessonsOrderSql);
+    return res.status(200).send('Ok.');
+});
+
+
 
 //admin or moderator delete a  lesson of a specific chapter
 router.delete("/lessons/:id", [auth, moderatorAdmin], async (req, res) => {

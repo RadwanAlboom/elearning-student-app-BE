@@ -1,4 +1,5 @@
 require("express-async-errors");
+require('./jobs/deleteJobs');
 const http = require("http");
 // const https = require("https");
 // const fs = require("fs");

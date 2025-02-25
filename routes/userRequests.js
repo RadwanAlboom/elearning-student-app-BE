@@ -20,16 +20,28 @@ router.get("/", [auth, moderatorAdmin], async (req, res) => {
 
     // Query to get paginated data and total count
     let countQuery = 'SELECT COUNT(*) AS totalUserRequests FROM userrequests';
-
-    let queryParams = [];
-
     let sqlGetUserRequests = "SELECT * FROM userrequests";
 
+    let queryParams = [];
+    let queryConditions = [];
     let email = req.query.email.toLowerCase();
+    let name = req.query.name.toLowerCase();
+
     if (email && email !== "") {
-        sqlGetUserRequests += " WHERE LOWER(email) = ?";
-        countQuery += " WHERE LOWER(email) = ?"
-        queryParams.push(email);
+        queryConditions.push("LOWER(email) = ?");
+        queryParams.push(email.trim());
+    }
+
+    if (name && name !== "") {
+        queryConditions.push("LOWER(name) like ?");
+        queryParams.push("%" + name.trim() + "%");
+    }
+
+    if (queryParams.length !== 0) {
+        countQuery += " where ";
+        sqlGetUserRequests += " where ";
+        countQuery += queryConditions.join(" and ");
+        sqlGetUserRequests += queryConditions.join(" and ");
     }
 
     const [result] = await db.query(countQuery, queryParams);

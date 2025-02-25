@@ -13,17 +13,30 @@ router.get("/", [auth, admin], async (req, res) => {
     const offset = page * limit;
 
     // Query to get paginated data and total count
-    let countQuery = 'SELECT COUNT(*) AS totalUsers FROM users';
-
+    let countQuery = 'SELECT COUNT(*) AS totalUsers FROM users';    
+    let sqlGetUsers = `SELECT id, name, email, phone, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users`;
+    
     let queryParams = [];
-    
-    let sqlGetUsers = `SELECT id, name, email, phone, isModerator, fingerprint_count, login_count, max_fingerprint_count, isBlocked FROM users WHERE isAdmin IS NULL`;
-    
-    const email = req.query.email.toLowerCase();
+    let queryConditions = [];
+    let email = req.query.email.toLowerCase();
+    let name = req.query.name.toLowerCase();
+
+    queryConditions.push("isAdmin IS NULL")
     if (email && email !== "") {
-        sqlGetUsers += " AND LOWER(email) = ?";
-        countQuery += " WHERE LOWER(email) = ?"
-        queryParams.push(email);
+        queryConditions.push("LOWER(email) = ?");
+        queryParams.push(email.trim());
+    }
+
+    if (name && name !== "") {
+        queryConditions.push("LOWER(name) like ?");
+        queryParams.push("%" + name.trim() + "%");
+    }
+
+    if (queryConditions.length !== 0) {
+        countQuery += " where ";
+        sqlGetUsers += " where ";
+        countQuery += queryConditions.join(" and ");
+        sqlGetUsers += queryConditions.join(" and ");
     }
     
     const [result] = await db.query(countQuery, queryParams);

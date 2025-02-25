@@ -17,20 +17,20 @@ router.post("/", async (req, res) => {
 });
 
 async function contactUsEmail(body, to) {
-    smtp = {
-        host: "smtp.elasticemail.com",
-        port: 2525,
-        secure: false,
+    const smtp = {
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
         auth: {
-            user: "ralboom@proton.me",
-            pass: "561022CD3061B40CBCF139EFFB47AE341313",
+            user: "radwanalboom@gmail.com",
+            pass: "hephccxtwwwpvvln",
         },
     };
 
     const transporter = nodemailer.createTransport(smtp);
 
     const mailOptions = {
-        from: `${smtp.auth.user}`,
+        from: `radwan.alboom@stu.najah.edu`,
         to,
         subject: "المبدع للتعليم الإلكتروني",
         text: body,
