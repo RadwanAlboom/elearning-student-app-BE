@@ -195,31 +195,80 @@ router.post("/me", [auth], (req, res) => {
 });
 
 function validate(req) {
-    const schema = {
-        email: Joi.string().min(5).max(255).required().email().regex(/@gmail\.com$/),
-        password: Joi.string().min(5).max(255).required(),
-        isModerator: Joi.boolean().required(),
-        majorId: Joi.number().integer().allow(null),
-        fingerprint: Joi.number().integer().required(),
-        deviceInfo: Joi.object().required()
-    };
+    const schema = Joi.object({
+        email: Joi.string()
+            .min(5)
+            .max(255)
+            .email()
+            .pattern(/@gmail\.com$/)
+            .required(),
 
-    return Joi.validate(req, schema);
+        password: Joi.string()
+            .min(5)
+            .max(255)
+            .required(),
+
+        isModerator: Joi.boolean()
+            .required(),
+
+        majorId: Joi.number()
+            .integer()
+            .allow(null),
+
+        fingerprint: Joi.number()
+            .integer()
+            .required(),
+
+        deviceInfo: Joi.object()
+            .required()
+    });
+
+    return schema.validate(req, {
+        abortEarly: true,
+        stripUnknown: true
+    });
 }
 
 function validateVerification(req) {
-    const schema = {
-        email: Joi.string().min(5).max(255).required().email().regex(/@gmail\.com$/),
-        password: Joi.string().min(5).max(255).required(),
-        isModerator: Joi.boolean().required(),
-        majorId: Joi.number().integer().allow(null),
-        code: Joi.string().min(10).max(255).required(),
-        fingerprint: Joi.number().integer().required(),
-        deviceInfo: Joi.object().required()
-    };
+    const schema = Joi.object({
+        email: Joi.string()
+            .min(5)
+            .max(255)
+            .email()
+            .pattern(/@gmail\.com$/)
+            .required(),
 
-    return Joi.validate(req, schema);
+        password: Joi.string()
+            .min(5)
+            .max(255)
+            .required(),
+
+        isModerator: Joi.boolean()
+            .required(),
+
+        majorId: Joi.number()
+            .integer()
+            .allow(null),
+
+        code: Joi.string()
+            .min(10)
+            .max(255)
+            .required(),
+
+        fingerprint: Joi.number()
+            .integer()
+            .required(),
+
+        deviceInfo: Joi.object()
+            .required()
+    });
+
+    return schema.validate(req, {
+        abortEarly: true,
+        stripUnknown: true
+    });
 }
+
 
 function teacherGenerateAuthToken(teacher) {
     const token = jwt.sign(

@@ -217,25 +217,33 @@ router.patch("/notifications/:id", auth, async (req, res) => {
 });
 
 function validateUserRequest(user) {
-    const schema = {
+    const schema = Joi.object({
         name: Joi.string().min(5).max(50).required(),
+
         email: Joi.string()
             .min(5)
             .max(255)
-            .required()
             .email()
-            .regex(/@gmail\.com$/),
-        password: Joi.string().min(5).max(255).required(),
-        isModerator: Joi.boolean().required(),
-        majorId: Joi.number().integer().allow(null),
-        phone: Joi.string()
-            .required()
-            .regex(/^[0-9]+$/)
-            .min(10)
-            .max(15),
-    };
+            .pattern(/@gmail\.com$/)
+            .required(),
 
-    return Joi.validate(user, schema);
+        password: Joi.string().min(5).max(255).required(),
+
+        isModerator: Joi.boolean().required(),
+
+        majorId: Joi.number().integer().allow(null),
+
+        phone: Joi.string()
+            .pattern(/^[0-9]+$/)
+            .min(10)
+            .max(15)
+            .required(),
+    });
+
+    return schema.validate(user, {
+        abortEarly: true,
+        stripUnknown: true,
+    });
 }
 
 module.exports = router;
