@@ -43,7 +43,7 @@ options = {
     origins: [
         "http://localhost:3000",
         "https://creative-elearning.com",
-        "https://elearning-student-app-be.onrender.com",
+        "https://elearning-student-app-be.vercel.app",
     ],
 };
 
@@ -64,7 +64,7 @@ app.use(
         origin: [
             "http://localhost:3000",
             "https://creative-elearning.com",
-            "https://elearning-student-app-be.onrender.com",
+            "https://elearning-student-app-be.vercel.app",
         ],
     })
 );
