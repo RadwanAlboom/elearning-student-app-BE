@@ -22,8 +22,8 @@ async function contactUsEmail(body, to) {
         port: 465,
         secure: true,
         auth: {
-            user: "radwanalboom@gmail.com",
-            pass: "hephccxtwwwpvvln",
+            user: "alboomradwan@gmail.com",
+            pass: "bbgliviihuinwmdp",
         },
     };
 
@@ -45,8 +45,8 @@ async function sendEmail(body, to) {
         port: 465,
         secure: true,
         auth: {
-            user: "radwanalboom@gmail.com",
-            pass: "hephccxtwwwpvvln",
+            user: "alboomradwan@gmail.com",
+            pass: "bbgliviihuinwmdp",
         },
     };
 
